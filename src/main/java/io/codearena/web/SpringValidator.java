@@ -1,0 +1,386 @@
+package io.codearena.web;
+
+import java.io.File;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import javax.tools.Diagnostic;
+import javax.tools.DiagnosticCollector;
+import javax.tools.JavaCompiler;
+import javax.tools.JavaFileObject;
+import javax.tools.SimpleJavaFileObject;
+import javax.tools.ToolProvider;
+import io.codearena.web.dto.RunResultDto;
+import io.codearena.web.dto.TaskDef;
+import io.codearena.web.dto.TestCaseResultDto;
+import org.springframework.stereotype.Service;
+
+/**
+ * Проверяет Spring-задачи без поднятия контекста: компилирует класс
+ * и проверяет аннотации, поля, методы и конструкторы через reflection.
+ */
+@Service
+public class SpringValidator {
+
+    private static final JavaCompiler COMPILER = ToolProvider.getSystemJavaCompiler();
+
+    public RunResultDto runTask(TaskDef task, String userCode) {
+        long start = System.currentTimeMillis();
+        if (userCode == null || userCode.isBlank()) {
+            return error(task, start, "Код пустой");
+        }
+
+        Path tempDir = null;
+        try {
+            tempDir = Files.createTempDirectory("tc_spring_");
+            if (task.getSpringTest() != null && !task.getSpringTest().isBlank()) {
+                return runBehaviorTest(task, userCode, tempDir, start);
+            }
+
+            List<String> errors = compile(task.getClassName(), java.util.Map.of(task.getClassName(), userCode), tempDir);
+            if (!errors.isEmpty()) {
+                return RunResultDto.builder()
+                    .compiled(false)
+                    .compileErrors(errors)
+                    .results(List.of())
+                    .passed(0)
+                    .total(task.getSpringChecks() == null ? 0 : task.getSpringChecks().size())
+                    .elapsedMs(System.currentTimeMillis() - start)
+                    .build();
+            }
+
+            Path classesDir = tempDir.resolve("classes");
+            List<TestCaseResultDto> results = new ArrayList<>();
+            int passed = 0;
+            try (URLClassLoader loader = new URLClassLoader(
+                new URL[] {classesDir.toUri().toURL()}, SpringValidator.class.getClassLoader())) {
+                Class<?> solution = loader.loadClass(task.getClassName());
+                for (String check : task.getSpringChecks()) {
+                    TestCaseResultDto result = runCheck(solution, check);
+                    results.add(result);
+                    if (result.isPassed()) {
+                        passed++;
+                    }
+                }
+            }
+
+            return RunResultDto.builder()
+                .compiled(true)
+                .compileErrors(List.of())
+                .results(results)
+                .passed(passed)
+                .total(results.size())
+                .elapsedMs(System.currentTimeMillis() - start)
+                .build();
+        } catch (Exception e) {
+            return error(task, start, "Внутренняя ошибка: " + e.getMessage());
+        } finally {
+            if (tempDir != null) {
+                deleteRecursively(tempDir.toFile());
+            }
+        }
+    }
+
+    private RunResultDto runBehaviorTest(TaskDef task, String userCode, Path tempDir, long start) throws Exception {
+        List<String> errors = compile(task.getClassName(),
+            java.util.Map.of(task.getClassName(), userCode, "SpringTaskTest", task.getSpringTest()), tempDir);
+        if (!errors.isEmpty()) {
+            return RunResultDto.builder()
+                .compiled(false)
+                .compileErrors(errors)
+                .results(List.of())
+                .passed(0)
+                .total(1)
+                .elapsedMs(System.currentTimeMillis() - start)
+                .build();
+        }
+
+        Path classesDir = tempDir.resolve("classes");
+        try (URLClassLoader loader = new URLClassLoader(
+            new URL[] {classesDir.toUri().toURL()}, SpringValidator.class.getClassLoader())) {
+            Class<?> testClass = loader.loadClass("SpringTaskTest");
+            boolean passed;
+            String actual = "";
+            String error = null;
+            try {
+                Object outcome = testClass.getMethod("run").invoke(null);
+                actual = outcome == null ? "" : String.valueOf(outcome);
+                passed = !actual.isBlank() && !actual.startsWith("FAIL:");
+                actual = actual.replaceFirst("^FAIL:\\s*", "");
+            } catch (Exception e) {
+                passed = false;
+                error = String.valueOf(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+            }
+            TestCaseResultDto result = TestCaseResultDto.builder()
+                .name("сценарий · " + task.getTitle().replace("Medium: ", ""))
+                .input("")
+                .expected("запрос выполнен, данные получены")
+                .actual(actual)
+                .passed(passed)
+                .error(passed ? null : (error == null ? actual : error))
+                .elapsedMs(System.currentTimeMillis() - start)
+                .build();
+            return RunResultDto.builder()
+                .compiled(true)
+                .compileErrors(List.of())
+                .results(List.of(result))
+                .passed(passed ? 1 : 0)
+                .total(1)
+                .elapsedMs(System.currentTimeMillis() - start)
+                .build();
+        }
+    }
+
+    private TestCaseResultDto runCheck(Class<?> solution, String check) {
+        try {
+            boolean passed = evaluate(solution, check);
+            return TestCaseResultDto.builder()
+                .name(describe(check))
+                .input("")
+                .expected("структура соответствует")
+                .actual(passed ? "ок" : "не найдено")
+                .passed(passed)
+                .error(passed ? null : "Не выполнено требование: " + describe(check))
+                .build();
+        } catch (Exception e) {
+            return TestCaseResultDto.builder()
+                .name(describe(check))
+                .input("")
+                .expected("структура соответствует")
+                .actual("ошибка проверки")
+                .passed(false)
+                .error(e.getMessage())
+                .build();
+        }
+    }
+
+    private boolean evaluate(Class<?> solution, String check) throws Exception {
+        String[] parts = check.split("\\|");
+        Class<?> clazz = findClass(solution, value(parts[0]));
+        if (clazz == null) {
+            return false;
+        }
+
+        int separator = parts[1].indexOf(':');
+        String operation = separator >= 0 ? parts[1].substring(0, separator) : parts[1];
+        String argument = separator >= 0 ? value(parts[1]) : "";
+        return switch (operation) {
+            case "annotation" -> hasAnnotation(clazz, argument);
+            case "interface" -> clazz.isInterface();
+            case "implements" -> implementsType(clazz, argument);
+            case "extends" -> extendsType(clazz, argument);
+            case "hasField" -> findField(clazz, argument) != null;
+            case "hasMethod" -> findMethod(clazz, argument) != null;
+            case "field" -> checkField(clazz, parts);
+            case "method" -> checkMethod(clazz, parts);
+            case "constructor" -> checkConstructor(clazz, parts);
+            default -> false;
+        };
+    }
+
+    private boolean checkField(Class<?> clazz, String[] parts) {
+        Field field = findField(clazz, value(parts[1]));
+        if (field == null) {
+            return false;
+        }
+        if (parts.length < 3) {
+            return true;
+        }
+        String operation = parts[2].substring(0, parts[2].indexOf(':'));
+        String argument = value(parts[2]);
+        return switch (operation) {
+            case "type" -> simple(field.getType()).equals(argument);
+            case "annotation" -> hasAnnotation(field, argument);
+            default -> false;
+        };
+    }
+
+    private boolean checkMethod(Class<?> clazz, String[] parts) {
+        Method method = findMethod(clazz, value(parts[1]));
+        if (method == null) {
+            return false;
+        }
+        if (parts.length < 3) {
+            return true;
+        }
+        String operation = parts[2].substring(0, parts[2].indexOf(':'));
+        String argument = value(parts[2]);
+        return switch (operation) {
+            case "annotation" -> hasAnnotation(method, argument);
+            case "return" -> returnMatches(method, argument);
+            case "paramCount" -> method.getParameterCount() == Integer.parseInt(argument);
+            case "paramType" -> Arrays.stream(method.getParameterTypes())
+                .anyMatch(type -> simple(type).equals(argument));
+            case "paramAnnotation" -> Arrays.stream(method.getParameters())
+                .anyMatch(parameter -> hasAnnotation(parameter, argument));
+            default -> false;
+        };
+    }
+
+    private boolean checkConstructor(Class<?> clazz, String[] parts) {
+        String operation = parts[2].substring(0, parts[2].indexOf(':'));
+        String argument = value(parts[2]);
+        for (Constructor<?> constructor : clazz.getDeclaredConstructors()) {
+            if (operation.equals("paramType")
+                && Arrays.stream(constructor.getParameterTypes())
+                    .anyMatch(type -> simple(type).equals(argument))) {
+                return true;
+            }
+            if (operation.equals("paramAnnotation")
+                && Arrays.stream(constructor.getParameters())
+                    .anyMatch(parameter -> hasAnnotation(parameter, argument))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Class<?> findClass(Class<?> root, String simpleName) {
+        if (root.getSimpleName().equals(simpleName)) {
+            return root;
+        }
+        for (Class<?> nested : root.getDeclaredClasses()) {
+            Class<?> found = findClass(nested, simpleName);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private Field findField(Class<?> clazz, String name) {
+        try {
+            return clazz.getDeclaredField(name);
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
+    }
+
+    private Method findMethod(Class<?> clazz, String name) {
+        return Arrays.stream(clazz.getDeclaredMethods())
+            .filter(method -> method.getName().equals(name))
+            .findFirst()
+            .orElse(null);
+    }
+
+    private boolean hasAnnotation(java.lang.reflect.AnnotatedElement element, String simpleName) {
+        for (Annotation annotation : element.getAnnotations()) {
+            if (annotation.annotationType().getSimpleName().equals(simpleName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean implementsType(Class<?> clazz, String simpleName) {
+        for (Class<?> type : clazz.getInterfaces()) {
+            if (type.getSimpleName().equals(simpleName)) {
+                return true;
+            }
+        }
+        return clazz.getSuperclass() != null && implementsType(clazz.getSuperclass(), simpleName);
+    }
+
+    private boolean extendsType(Class<?> clazz, String simpleName) {
+        Class<?> parent = clazz.getSuperclass();
+        return parent != null && parent.getSimpleName().equals(simpleName);
+    }
+
+    private String value(String part) {
+        return part.substring(part.indexOf(':') + 1);
+    }
+
+    private boolean returnMatches(Method method, String expected) {
+        if (simple(method.getReturnType()).equals(expected)) {
+            return true;
+        }
+        Type generic = method.getGenericReturnType();
+        if (generic instanceof ParameterizedType parameterized
+            && parameterized.getRawType() instanceof Class<?> raw
+            && raw.getSimpleName().equals("Optional")) {
+            Type argument = parameterized.getActualTypeArguments()[0];
+            String name = argument.getTypeName();
+            return name.equals(expected) || name.endsWith("." + expected) || name.endsWith("$" + expected);
+        }
+        return false;
+    }
+
+    private String simple(Class<?> type) {
+        return type == null ? "null" : type.getSimpleName();
+    }
+
+    private String describe(String check) {
+        return check.replace('|', ' ').replace(':', ' ');
+    }
+
+    private List<String> compile(String primaryClassName, java.util.Map<String, String> sources, Path tempDir)
+        throws Exception {
+        Path outDir = tempDir.resolve("classes");
+        Files.createDirectories(outDir);
+        List<JavaFileObject> sourceFiles = new ArrayList<>();
+        for (var entry : sources.entrySet()) {
+            Path srcFile = tempDir.resolve(entry.getKey() + ".java");
+            Files.writeString(srcFile, entry.getValue());
+            String source = entry.getValue();
+            sourceFiles.add(new SimpleJavaFileObject(srcFile.toUri(), JavaFileObject.Kind.SOURCE) {
+                @Override
+                public CharSequence getCharContent(boolean ignoreEncodingErrors) {
+                    return source;
+                }
+            });
+        }
+
+        DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+        String classpath = System.getProperty("java.class.path", "");
+        boolean ok = COMPILER.getTask(null, null, diagnostics,
+            List.of("-d", outDir.toString(), "-encoding", "UTF-8", "-classpath", classpath),
+            null, sourceFiles).call();
+
+        List<String> errors = new ArrayList<>();
+        for (Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
+            if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
+                errors.add("Строка " + diagnostic.getLineNumber() + ": " + diagnostic.getMessage(null));
+            }
+        }
+        if (ok && errors.isEmpty()) {
+            return List.of();
+        }
+        return errors.isEmpty() ? List.of("Компиляция завершилась без явных ошибок") : errors;
+    }
+
+    private RunResultDto error(TaskDef task, long start, String message) {
+        int checks = task.getSpringChecks() == null ? 0 : task.getSpringChecks().size();
+        int total = checks + (task.getSpringTest() == null || task.getSpringTest().isBlank() ? 0 : 1);
+        return RunResultDto.builder()
+            .compiled(false)
+            .compileErrors(List.of(message))
+            .results(List.of())
+            .passed(0)
+            .total(total)
+            .elapsedMs(System.currentTimeMillis() - start)
+            .build();
+    }
+
+    private void deleteRecursively(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursively(child);
+            }
+        }
+        if (!file.delete()) {
+            file.deleteOnExit();
+        }
+    }
+}

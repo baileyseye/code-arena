@@ -1,0 +1,107 @@
+package io.codearena.web;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import io.codearena.web.dto.RunResultDto;
+import io.codearena.web.dto.TaskDef;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Проверяет связку «основная задача → шаги → практические задачи»:
+ * у каждого шага есть существующая практика, а сами практики компилируются
+ * и проходят свои тесты.
+ */
+class TaskGuideSelfCheckTest {
+
+    private final TaskRegistry registry = new TaskRegistry();
+
+    @Test
+    void everyStepHasARealPracticeTask() {
+        List<String> problems = new ArrayList<>();
+
+        for (TaskDef task : registry.getAllTasks()) {
+            String id = task.getId();
+            if (isBlank(task.getTechnique())) {
+                problems.add(id + ": не указан подход");
+            }
+            if (isBlank(task.getComplexity())) {
+                problems.add(id + ": не указана сложность");
+            }
+            if (isBlank(task.getExplanation())) {
+                problems.add(id + ": нет пояснения принципа решения");
+            }
+
+            List<String> steps = task.getSteps();
+            int stepCount = steps == null ? 0 : steps.size();
+            if (stepCount < 1 || stepCount > 5) {
+                problems.add(id + ": шагов " + stepCount + ", нужно от 1 до 5");
+                continue;
+            }
+            if (steps.stream().anyMatch(this::isBlank)) {
+                problems.add(id + ": есть пустой шаг");
+            }
+
+            if ("sql".equalsIgnoreCase(task.getLanguage())
+                || "spring".equalsIgnoreCase(task.getLanguage())) {
+                continue;
+            }
+
+            List<String> practiceIds = task.getPracticeIds();
+            if (practiceIds == null || practiceIds.size() != stepCount) {
+                problems.add(id + ": практик "
+                    + (practiceIds == null ? 0 : practiceIds.size())
+                    + ", а шагов " + stepCount);
+                continue;
+            }
+            for (int step = 0; step < practiceIds.size(); step++) {
+                String practiceId = practiceIds.get(step);
+                if (isBlank(practiceId)) {
+                    problems.add(id + ": для шага " + (step + 1) + " не выбрана практика");
+                } else if (registry.getPracticeTaskById(practiceId).isEmpty()) {
+                    problems.add(id + ": практика " + practiceId + " не найдена в реестре");
+                }
+            }
+        }
+
+        assertTrue(problems.isEmpty(), () -> "Неполные гайды:\n" + String.join("\n", problems));
+    }
+
+    @Test
+    void practiceTasksAreRunnableAndHaveNoNestedPractice() {
+        CompileService compiler = new CompileService();
+        List<String> problems = new ArrayList<>();
+
+        for (TaskDef practice : registry.getAllPracticeTasks()) {
+            if (practice.getPracticeIds() != null && !practice.getPracticeIds().isEmpty()) {
+                problems.add(practice.getId() + ": у практики не должно быть своих практик");
+            }
+            if (registry.getTaskById(practice.getId()).isPresent()) {
+                problems.add(practice.getId() + ": ID практики пересекается с основной задачей");
+            }
+
+            RunResultDto result = compiler.runTask(practice, practice.getSolution());
+            boolean passed = result.isCompiled()
+                && result.getTotal() > 0
+                && result.getPassed() == result.getTotal();
+            if (!passed) {
+                problems.add(practice.getId() + ": эталон не прошёл тесты ("
+                    + result.getPassed() + "/" + result.getTotal() + ")");
+            }
+        }
+
+        assertTrue(problems.isEmpty(), () -> "Проблемы практик:\n" + String.join("\n", problems));
+    }
+
+    @Test
+    void guideCountMatchesTaskCount() {
+        assertEquals(registry.getAllTasks().size(), TaskGuides.size(),
+            "Количество гайдов должно совпадать с количеством задач");
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}

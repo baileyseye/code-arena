@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080a0f">
+    <meta name="description" content="Code Arena — локальный Java-судья для алгоритмических задач, SQL и Spring: компиляция, тесты и разбор.">
+    <title>Code Arena — Java Playground</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/styles.css?v=35">
+    <!-- Prism.js: подсветка сигнатуры метода -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <!-- Ace Editor -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/mode/java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/mode/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/theme/one_dark.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ext-language_tools.min.js"></script>
+</head>
+<body>
+<div class="app">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" id="brandHome" href="#" aria-label="На главную">
+            <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+            <span class="brand-copy">
+                <span class="brand-title">Code Arena</span>
+                <span class="brand-sub">local judge · java 21</span>
+            </span>
+        </a>
+
+        <div class="sidebar-actions">
+            <button id="randomBtn" class="btn btn-primary btn-random" type="button">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="4"/>
+                    <circle cx="8.4" cy="8.4" r="1.15" fill="currentColor" stroke="none"/>
+                    <circle cx="15.6" cy="15.6" r="1.15" fill="currentColor" stroke="none"/>
+                    <circle cx="15.6" cy="8.4" r="1.15" fill="currentColor" stroke="none"/>
+                    <circle cx="8.4" cy="15.6" r="1.15" fill="currentColor" stroke="none"/>
+                </svg>
+                <span>Случайная задача</span>
+                <kbd class="push-right">R</kbd>
+            </button>
+
+            <label class="search-box" for="searchInput">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-3.4-3.4"/>
+                </svg>
+                <input id="searchInput" type="search" placeholder="Поиск по задачам" aria-label="Поиск по задачам" autocomplete="off" spellcheck="false">
+                <kbd>/</kbd>
+            </label>
+        </div>
+
+        <div class="sidebar-scroll">
+            <section class="side-section">
+                <h2 class="side-heading">
+                    <span>Категории</span>
+                    <button id="clearFiltersBtn" class="link-btn" type="button">сбросить</button>
+                </h2>
+                <div id="categoryList" class="category-list"></div>
+            </section>
+
+            <section class="side-section tasks-section">
+                <h2 class="side-heading">
+                    <span>Задачи</span>
+                    <span id="taskCountLabel" class="count-label">—</span>
+                </h2>
+                <div id="difficultyFilter" class="difficulty-filter"></div>
+                <div id="taskList" class="task-list">
+                    <div class="list-empty">Загрузка каталога…</div>
+                </div>
+                <div id="taskListEmpty" class="list-empty" hidden>
+                    Ничего не нашлось.
+                    <button id="clearSearchBtn" class="link-btn" type="button">Очистить фильтры</button>
+                </div>
+            </section>
+        </div>
+
+        <footer class="sidebar-footer">
+            <div class="progress-ring" id="progressRing" style="--progress: 0">
+                <span id="solvedPercent">0%</span>
+            </div>
+            <div class="progress-copy">
+                <span>Прогресс</span>
+                <strong><span id="solvedCount">0</span> / <span id="totalCount">0</span> решено</strong>
+            </div>
+        </footer>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="Открыть меню">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16"/>
+                </svg>
+            </button>
+
+            <nav class="breadcrumb" id="breadcrumb" aria-label="Навигация">
+                <span class="crumb-current">Каталог</span>
+            </nav>
+
+            <div class="topbar-right">
+                <span class="topbar-hint"><kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd><span>запуск</span></span>
+                <span class="server-status" title="Локальный сервер"><span class="status-dot"></span>local</span>
+            </div>
+        </header>
+
+        <!-- ===================== WELCOME ===================== -->
+        <section id="welcomeScreen" class="welcome">
+            <div class="landing-hero">
+                <div class="hero">
+                    <div class="hero-copy">
+                        <div class="eyebrow"><span class="eyebrow-dot"></span>JAVA 21 · LOCAL JUDGE</div>
+                        <h1>Код встречается<br>с <em>тестами</em>.</h1>
+                        <p>
+                            Коллекция задач с настоящей компиляцией, изолированным запуском
+                            и мгновенной проверкой: алгоритмы, стримы, деревья, SQL и Spring.
+                        </p>
+                        <div class="hero-actions">
+                            <button id="heroRandomBtn" class="btn btn-primary" type="button">
+                                Случайная задача
+                            </button>
+                            <button id="heroStartBtn" class="btn btn-secondary" type="button">
+                                Начать с лёгкой →
+                            </button>
+                        </div>
+                        <div class="hero-stats">
+                            <div class="hero-stat"><strong id="statTasks">0</strong><span>задач</span></div>
+                            <div class="hero-stat"><strong id="statCategories">0</strong><span>категории</span></div>
+                            <div class="hero-stat"><strong id="statTests">0</strong><span>тест-кейсов</span></div>
+                            <div class="hero-stat"><strong id="statSolved">0</strong><span>решено</span></div>
+                        </div>
+                    </div>
+
+                    <div class="hero-art" aria-hidden="true">
+                        <span class="orb orb-violet"></span>
+                        <span class="orb orb-lime"></span>
+                        <div class="code-card">
+                            <div class="code-card-head">
+                                <span class="traffic-dot red"></span>
+                                <span class="traffic-dot amber"></span>
+                                <span class="traffic-dot green"></span>
+                                <span class="code-card-file">Solution.java</span>
+                            </div>
+                            <pre class="code-card-body"><code><span class="tok-key">public class</span> <span class="tok-cls">Solution</span> {
+    <span class="tok-key">public static int</span> <span class="tok-fn">maxDepth</span>(<span class="tok-cls">TreeNode</span> root) {
+        <span class="tok-key">if</span> (root == <span class="tok-key">null</span>) {
+            <span class="tok-key">return</span> <span class="tok-num">0</span>;
+        }
+        <span class="tok-key">return</span> <span class="tok-num">1</span> + Math.<span class="tok-fn">max</span>(
+            <span class="tok-fn">maxDepth</span>(root.left),
+            <span class="tok-fn">maxDepth</span>(root.right)
+        );
+    }
+}</code></pre>
+                            <div class="code-card-foot">
+                                <span class="pass-pill">✓ 4 / 4 tests</span>
+                                <span>12 ms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="landing-features">
+                    <article class="landing-feature">
+                        <span class="landing-feature-glyph">λ</span>
+                        <span><strong>Java 21</strong><small>компиляция и запуск в песочнице</small></span>
+                    </article>
+                    <article class="landing-feature">
+                        <span class="landing-feature-glyph">≡</span>
+                        <span><strong>PostgreSQL</strong><small>реальные SQL-запросы в Docker</small></span>
+                    </article>
+                    <article class="landing-feature">
+                        <span class="landing-feature-glyph">✧</span>
+                        <span><strong>Spring</strong><small>контроллеры, DI, JPA и тесты</small></span>
+                    </article>
+                </div>
+
+                <div class="landing-flow">
+                    <span class="landing-flow-step"><b>01</b> Пишете решение</span>
+                    <span class="landing-flow-arrow">→</span>
+                    <span class="landing-flow-step"><b>02</b> Код компилируется</span>
+                    <span class="landing-flow-arrow">→</span>
+                    <span class="landing-flow-step"><b>03</b> Тесты проверяют</span>
+                    <span class="landing-flow-arrow">→</span>
+                    <span class="landing-flow-step"><b>04</b> Разбираете ошибки</span>
+                </div>
+
+                <div class="landing-tags-block">
+                    <span class="landing-tags-label">Что внутри</span>
+                    <div id="landingCategoryTags" class="landing-tags"></div>
+                </div>
+
+                <a id="landingScrollCue" class="landing-scroll-cue" href="#landingMeta" aria-label="Перейти к учебному плану: категории и прогресс">
+                    <span class="landing-scroll-label">Дальше</span>
+                    <span class="landing-scroll-line" aria-hidden="true"></span>
+                    <span class="landing-scroll-arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M12 5v14M6 13l6 6 6-6"/>
+                        </svg>
+                    </span>
+                </a>
+            </div>
+
+            <div class="landing-meta" id="landingMeta">
+                <div class="landing-meta-head">
+                    <div>
+                        <div class="eyebrow"><span class="eyebrow-dot"></span>УЧЕБНЫЙ ПЛАН</div>
+                        <h2>Категории, прогресс и точка входа</h2>
+                        <p>Выберите направление или начните с короткой разминки. Прогресс считается по решённым задачам.</p>
+                    </div>
+                    <div class="landing-progress">
+                        <span class="landing-progress-label">Ваш прогресс</span>
+                        <strong><span id="landingSolvedCount">0</span> / <span id="landingTotalCount">0</span></strong>
+                        <div class="landing-progress-track"><span id="landingProgressBar"></span></div>
+                    </div>
+                </div>
+
+                <div class="welcome-grid">
+                    <section class="panel overview-panel">
+                        <div class="panel-title-row">
+                            <h2>Категории</h2>
+                            <span class="panel-note">нажмите, чтобы открыть</span>
+                        </div>
+                        <div id="categoryOverview" class="category-overview"></div>
+                    </section>
+
+                    <section class="panel quick-panel">
+                        <div class="panel-title-row">
+                            <h2>С чего начать</h2>
+                            <span class="panel-note">подобрано для разогрева</span>
+                        </div>
+                        <div id="suggestedTasks" class="suggested-tasks"></div>
+                        <div class="shortcut-card">
+                            <div>
+                                <span class="shortcut-title">Быстрый запуск</span>
+                                <span class="shortcut-sub">из редактора, без мыши</span>
+                            </div>
+                            <div class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Enter</kbd></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================== TASK ===================== -->
+        <section id="taskView" class="task-view" hidden>
+            <div class="task-header">
+                <div class="task-title-block">
+                    <div class="task-meta">
+                        <span class="badge badge-category" id="taskCategory"></span>
+                        <span class="badge badge-difficulty" id="taskDifficulty"></span>
+                        <span class="solved-badge" id="taskSolvedBadge" hidden>✓ решено</span>
+                    </div>
+                    <h1 id="taskTitle"></h1>
+                </div>
+                <div class="task-actions">
+                    <button id="runBtn" class="btn btn-run" type="button">
+                        <span class="run-icon" id="runIcon" aria-hidden="true">▶</span>
+                        <span id="runLabel">Запустить</span>
+                        <span class="btn-kbd"><kbd>Ctrl</kbd><kbd>↵</kbd></span>
+                    </button>
+                    <button id="resetBtn" class="btn btn-ghost" type="button" title="Вернуть стартовый код">↺ Сбросить</button>
+                </div>
+            </div>
+
+            <div class="task-body">
+                <aside class="pane brief-pane">
+                    <div class="pane-head">
+                        <span>Условие</span>
+                        <span class="pane-head-meta" id="taskTestsHint"></span>
+                    </div>
+                    <div class="brief-scroll">
+                        <div class="signature-chip">
+                            <span class="signature-label">метод</span>
+                            <pre class="signature-code" id="taskSignature"></pre>
+                        </div>
+                        <div id="taskDescription" class="task-description"></div>
+                        <div id="taskSqlSetup" class="sql-setup" hidden>
+                            <div class="sql-setup-title">Схема и данные</div>
+                            <pre id="taskSqlSetupCode"></pre>
+                        </div>
+
+                        <details class="guide-block theory-block" id="theoryBlock" hidden>
+                            <summary class="guide-summary">
+                                <span class="guide-title">Теория: зачем это нужно</span>
+                            </summary>
+                            <div class="guide-body">
+                                <p id="taskTheory" class="guide-explanation"></p>
+                            </div>
+                        </details>
+
+                        <details class="guide-block" id="guideBlock" open>
+                            <summary class="guide-summary">
+                                <span class="guide-title">Как решать</span>
+                                <span id="taskTechnique" class="technique-pill"></span>
+                            </summary>
+                            <div class="guide-body">
+                                <p id="taskExplanation" class="guide-explanation"></p>
+                                <ol id="taskSteps" class="guide-steps"></ol>
+                                <div id="taskComplexity" class="guide-complexity"></div>
+                            </div>
+                        </details>
+
+                        <div class="examples-block">
+                            <div class="examples-title">Примеры</div>
+                            <div id="taskExamples" class="examples"></div>
+                        </div>
+                    </div>
+                </aside>
+
+                <section class="pane editor-pane">
+                    <div class="pane-head editor-pane-head">
+                        <button id="backBtn" class="btn btn-back" type="button" title="Вернуться назад">← Каталог</button>
+                        <span class="file-tab"><span class="file-dot"></span><span id="fileTabName">Solution.java</span></span>
+                        <span class="editor-meta">
+                            <span id="draftState">новый файл</span>
+                            <span class="lang-pill" id="langPill">Java 21</span>
+                        </span>
+                    </div>
+                    <div class="editor-wrap">
+                        <div id="codeEditor"></div>
+                    </div>
+                </section>
+
+                <section class="pane results-pane">
+                    <div class="pane-head">
+                        <span>Проверка</span>
+                        <span id="resultSummary" class="result-summary" aria-live="polite">—</span>
+                    </div>
+                    <div class="result-progress"><span id="resultProgressBar"></span></div>
+                    <div id="compileErrors" class="compile-errors" hidden></div>
+                    <div id="testResults" class="test-results" hidden></div>
+                    <div id="emptyResults" class="empty-results">
+                        <span class="empty-icon" aria-hidden="true">▶</span>
+                        <strong>Готовы проверить?</strong>
+                        <p>Нажмите «Запустить» или <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Код скомпилируется и выполнится на сервере в изолированной песочнице.</p>
+                    </div>
+                    <div id="nextTaskBar" class="next-task-bar" hidden>
+                        <button id="nextTaskBtn" class="btn btn-next" type="button">
+                            <span class="next-task-copy">
+                                <small>Следующая задача</small>
+                                <strong id="nextTaskTitle"></strong>
+                            </span>
+                            <span class="next-task-arrow" aria-hidden="true">→</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js?v=36"></script>
+</body>
+</html>
