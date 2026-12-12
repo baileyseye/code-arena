@@ -16,13 +16,13 @@ A local trainer for preparing for Java interviews: algorithms, strings, data str
 
 Code Arena is a personal playground for live coding. Instead of reading solutions, you write code in the editor, run it and immediately see which tests passed and which did not.
 
-- **Real Java compilation** — a solution is built and executed in an isolated temporary directory.
-- **A real PostgreSQL** — SQL queries go to PostgreSQL 16 running in Docker.
-- **Spring tasks** — controllers, services, DTOs, entities, repositories, transactions and DI are verified by compilation and behavioural tests.
-- **Streams over objects** — tasks with nested `User`, `Employee`, `Order`, `Product` and `Student`.
-- **Theory and walkthrough** — every task has a solution plan, complexity and an explanation.
-- **Progress** — solved tasks and drafts are stored in the browser’s `localStorage`.
-- **Catalog and search** — filters by category and difficulty, a random task and jumping to the next one.
+- **Real Java compilation**: a solution is built and executed in an isolated temporary directory.
+- **A real PostgreSQL**: SQL queries go to PostgreSQL 16 running in Docker.
+- **Spring tasks**: controllers, services, DTOs, entities, repositories, transactions and DI are verified by compilation and behavioural tests.
+- **Streams over objects**: tasks with nested `User`, `Employee`, `Order`, `Product` and `Student`.
+- **Theory and walkthrough**: every task has a solution plan, complexity and an explanation.
+- **Progress**: solved tasks and drafts are stored in the browser’s `localStorage`.
+- **Catalog and search**: filters by category and difficulty, a random task and jumping to the next one.
 
 ## Categories
 
@@ -138,7 +138,7 @@ SQL checks work like this:
 
 1. A connection to PostgreSQL is opened.
 2. A transaction is started.
-3. The task’s `setupSql` runs — tables and data are created.
+3. The task’s `setupSql` runs: tables and data are created.
 4. Your query runs.
 5. The result is compared with the expected one.
 6. The transaction is rolled back.
