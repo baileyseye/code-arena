@@ -1,5 +1,13 @@
 # Code Arena
 
+**[Русский](README.md)** · [English](README.en.md)
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white" alt="Java 21">
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.2">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
+</p>
+
 Локальный тренажёр для подготовки к Java-собеседованиям: алгоритмы, строки, структуры данных, стримы, SQL и Spring в одном приложении. Код компилируется и запускается по-настоящему, а задачи проверяются автоматическими тестами.
 
 ![Главный экран Code Arena](docs/screenshots/landing.jpg)
