@@ -26,9 +26,11 @@ public class TaskRegistry {
         for (TaskDef task : buildTasks()) {
             TaskGuides.Guide guide = TaskGuides.get(task.getId());
             if (guide != null) {
+                task.setDirection(guide.direction());
                 task.setTechnique(guide.technique());
                 task.setComplexity(guide.complexity());
                 task.setExplanation(guide.explanation());
+                task.setAlternative(guide.alternative());
                 task.setSteps(guide.steps());
                 task.setPracticeIds(TaskGuides.practiceIdsFor(task.getId()));
             }

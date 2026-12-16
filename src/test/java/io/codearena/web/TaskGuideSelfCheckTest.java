@@ -96,6 +96,29 @@ class TaskGuideSelfCheckTest {
     }
 
     @Test
+    void nonSpringTasksHaveHandwrittenHints() {
+        List<String> problems = new ArrayList<>();
+
+        for (TaskDef task : registry.getAllTasks()) {
+            if ("spring".equalsIgnoreCase(task.getLanguage())) {
+                continue;
+            }
+            String id = task.getId();
+            if (!TaskGuides.hasExplicitHints(id)) {
+                problems.add(id + ": подсказки не проработаны вручную");
+            }
+            if (isBlank(task.getDirection())) {
+                problems.add(id + ": нет направления первого уровня");
+            }
+            if (isBlank(task.getAlternative())) {
+                problems.add(id + ": нет альтернативного подхода");
+            }
+        }
+
+        assertTrue(problems.isEmpty(), () -> "Неполные подсказки:\n" + String.join("\n", problems));
+    }
+
+    @Test
     void guideCountMatchesTaskCount() {
         assertEquals(registry.getAllTasks().size(), TaskGuides.size(),
             "Количество гайдов должно совпадать с количеством задач");

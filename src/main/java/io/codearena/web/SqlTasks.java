@@ -2,6 +2,7 @@ package io.codearena.web;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import io.codearena.web.dto.TaskDef;
 import io.codearena.web.dto.TaskDef.TestCase;
 
@@ -92,13 +93,313 @@ final class SqlTasks {
             (6, 'Sergey', 'Chemistry', 60);
         """.stripIndent();
 
+    private static final String EMPLOYEES_2 = """
+        CREATE TABLE employees (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            department TEXT NOT NULL,
+            salary INT NOT NULL,
+            city TEXT,
+            hired_at DATE NOT NULL
+        );
+        INSERT INTO employees (id, name, department, salary, city, hired_at) VALUES
+            (1, 'Daria', 'IT', 110, 'Moscow', DATE '2023-04-12'),
+            (2, 'Mark', 'HR', 85, 'Saint-Petersburg', DATE '2021-09-01'),
+            (3, 'Elena', 'IT', 95, NULL, DATE '2022-02-10'),
+            (4, 'Oleg', 'Sales', 110, 'Kazan', DATE '2020-06-15'),
+            (5, 'Nina', 'Sales', 65, 'Omsk', DATE '2024-01-25'),
+            (6, 'Pavel', 'IT', 95, 'Samara', DATE '2022-11-30'),
+            (7, 'Sofia', 'HR', 80, 'Moscow', DATE '2019-03-03');
+        """.stripIndent();
+
+    private static final String EMPLOYEES_3 = """
+        CREATE TABLE employees (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            department TEXT NOT NULL,
+            salary INT NOT NULL,
+            city TEXT,
+            hired_at DATE NOT NULL
+        );
+        INSERT INTO employees (id, name, department, salary, city, hired_at) VALUES
+            (1, 'Alex', 'IT', 120, 'Moscow', DATE '2018-01-10'),
+            (2, 'Boris', 'HR', 75, NULL, DATE '2023-02-20'),
+            (3, 'Vera', 'Sales', 120, 'Kazan', DATE '2021-05-05'),
+            (4, 'Gleb', 'IT', 80, 'Moscow', DATE '2024-03-03'),
+            (5, 'Dina', 'HR', 95, 'Omsk', DATE '2020-07-07'),
+            (6, 'Marina', 'Sales', 70, NULL, DATE '2022-08-08');
+        """.stripIndent();
+
+    private static final String EMPLOYEES_4 = """
+        CREATE TABLE employees (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            department TEXT NOT NULL,
+            salary INT NOT NULL,
+            city TEXT,
+            hired_at DATE NOT NULL
+        );
+        INSERT INTO employees (id, name, department, salary, city, hired_at) VALUES
+            (1, 'Artem', 'IT', 130, 'Moscow', DATE '2017-04-01'),
+            (2, 'Karina', 'Sales', 130, 'Kazan', DATE '2023-06-06'),
+            (3, 'Leonid', 'Support', 90, 'Omsk', DATE '2022-04-04'),
+            (4, 'Marina', 'IT', 85, NULL, DATE '2021-01-01'),
+            (5, 'Nikolay', 'HR', 85, 'Moscow', DATE '2020-10-10'),
+            (6, 'Olga', 'Sales', 60, 'Moscow', DATE '2024-05-05');
+        """.stripIndent();
+
+    private static final String CUSTOMERS_AND_ORDERS_2 = """
+        CREATE TABLE customers (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            city TEXT
+        );
+        INSERT INTO customers (id, name, city) VALUES
+            (1, 'Boris', 'Moscow'),
+            (2, 'Vera', 'Kazan'),
+            (3, 'Gleb', NULL),
+            (4, 'Dina', 'Omsk'),
+            (5, 'Egor', 'Moscow');
+
+        CREATE TABLE orders (
+            id INT PRIMARY KEY,
+            customer_id INT NOT NULL,
+            amount INT NOT NULL,
+            status TEXT NOT NULL,
+            created_at DATE NOT NULL
+        );
+        INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES
+            (1, 1, 120, 'PAID', DATE '2024-01-10'),
+            (2, 1, 80, 'NEW', DATE '2024-01-15'),
+            (3, 2, 200, 'CANCELLED', DATE '2024-02-01'),
+            (4, 2, 150, 'PAID', DATE '2024-02-20'),
+            (5, 3, 50, 'PAID', DATE '2024-03-03'),
+            (6, 3, 60, 'PAID', DATE '2024-03-04'),
+            (7, 4, 95, 'PAID', DATE '2024-04-05'),
+            (8, 4, 40, 'NEW', DATE '2024-04-06');
+        """.stripIndent();
+
+    private static final String CUSTOMERS_AND_ORDERS_3 = """
+        CREATE TABLE customers (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            city TEXT
+        );
+        INSERT INTO customers (id, name, city) VALUES
+            (1, 'Anton', 'Moscow'),
+            (2, 'Bella', 'Kazan'),
+            (3, 'Viktor', 'Samara'),
+            (4, 'Galina', 'Omsk');
+
+        CREATE TABLE orders (
+            id INT PRIMARY KEY,
+            customer_id INT NOT NULL,
+            amount INT NOT NULL,
+            status TEXT NOT NULL,
+            created_at DATE NOT NULL
+        );
+        INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES
+            (1, 1, 300, 'PAID', DATE '2023-12-01'),
+            (2, 1, 100, 'PAID', DATE '2023-12-15'),
+            (3, 2, 250, 'NEW', DATE '2024-01-01'),
+            (4, 2, 100, 'CANCELLED', DATE '2024-01-10'),
+            (5, 3, 400, 'PAID', DATE '2024-02-01'),
+            (6, 3, 150, 'NEW', DATE '2024-02-05');
+        """.stripIndent();
+
+    private static final String CUSTOMERS_AND_ORDERS_4 = """
+        CREATE TABLE customers (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            city TEXT
+        );
+        INSERT INTO customers (id, name, city) VALUES
+            (1, 'Irina', 'Moscow'),
+            (2, 'Pavel', 'Kazan'),
+            (3, 'Roman', 'Omsk'),
+            (4, 'Sofia', 'Moscow'),
+            (5, 'Timur', 'Kazan');
+
+        CREATE TABLE orders (
+            id INT PRIMARY KEY,
+            customer_id INT NOT NULL,
+            amount INT NOT NULL,
+            status TEXT NOT NULL,
+            created_at DATE NOT NULL
+        );
+        INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES
+            (1, 1, 50, 'PAID', DATE '2024-05-01'),
+            (2, 1, 50, 'PAID', DATE '2024-05-10'),
+            (3, 2, 90, 'NEW', DATE '2024-05-11'),
+            (4, 2, 120, 'PAID', DATE '2024-06-01'),
+            (5, 3, 180, 'CANCELLED', DATE '2024-06-02'),
+            (6, 3, 70, 'PAID', DATE '2024-07-01'),
+            (7, 4, 110, 'PAID', DATE '2024-07-02'),
+            (8, 4, 40, 'NEW', DATE '2024-08-01');
+        """.stripIndent();
+
+    private static final String PRODUCTS_2 = """
+        CREATE TABLE products (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            price NUMERIC(10, 2) NOT NULL,
+            stock INT NOT NULL
+        );
+        INSERT INTO products (id, name, category, price, stock) VALUES
+            (1, 'Pen', 'office', 1.50, 0),
+            (2, 'Book', 'edu', 12.00, 4),
+            (3, 'Tablet', 'electronics', 300.00, 3),
+            (4, 'Mouse', 'electronics', 20.00, 6),
+            (5, 'Notebook', 'office', 4.50, 8),
+            (6, 'Pencil', 'edu', 0.99, 0);
+        """.stripIndent();
+
+    private static final String PRODUCTS_3 = """
+        CREATE TABLE products (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            price NUMERIC(10, 2) NOT NULL,
+            stock INT NOT NULL
+        );
+        INSERT INTO products (id, name, category, price, stock) VALUES
+            (1, 'Lamp', 'home', 15.00, 2),
+            (2, 'Desk', 'home', 120.50, 1),
+            (3, 'Monitor', 'electronics', 180.00, 0),
+            (4, 'Cable', 'electronics', 5.25, 12),
+            (5, 'Chair', 'home', 45.00, 3);
+        """.stripIndent();
+
+    private static final String PRODUCTS_4 = """
+        CREATE TABLE products (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            price NUMERIC(10, 2) NOT NULL,
+            stock INT NOT NULL
+        );
+        INSERT INTO products (id, name, category, price, stock) VALUES
+            (1, 'Kettle', 'home', 40.00, 0),
+            (2, 'Phone', 'electronics', 500.00, 4),
+            (3, 'Charger', 'electronics', 25.00, 10),
+            (4, 'Book', 'edu', 8.00, 1),
+            (5, 'Backpack', 'office', 30.00, 0),
+            (6, 'Lamp', 'home', 15.00, 5);
+        """.stripIndent();
+
+    private static final String STUDENTS_2 = """
+        CREATE TABLE students (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            grade INT NOT NULL
+        );
+        INSERT INTO students (id, name, subject, grade) VALUES
+            (1, 'Boris', 'Math', 92),
+            (2, 'Vera', 'Math', 88),
+            (3, 'Gleb', 'Physics', 91),
+            (4, 'Dina', 'Physics', 91),
+            (5, 'Egor', 'Chemistry', 75),
+            (6, 'Liza', 'Math', 95),
+            (7, 'Oleg', 'Physics', 60);
+        """.stripIndent();
+
+    private static final String STUDENTS_3 = """
+        CREATE TABLE students (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            grade INT NOT NULL
+        );
+        INSERT INTO students (id, name, subject, grade) VALUES
+            (1, 'Anton', 'Math', 90),
+            (2, 'Bella', 'Physics', 90),
+            (3, 'Viktor', 'Chemistry', 90),
+            (4, 'Galina', 'Math', 50),
+            (5, 'Dmitry', 'Physics', 100);
+        """.stripIndent();
+
+    private static final String STUDENTS_4 = """
+        CREATE TABLE students (
+            id INT PRIMARY KEY,
+            name TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            grade INT NOT NULL
+        );
+        INSERT INTO students (id, name, subject, grade) VALUES
+            (1, 'Irina', 'Math', 59),
+            (2, 'Pavel', 'Math', 60),
+            (3, 'Roman', 'Physics', 89),
+            (4, 'Sofia', 'Physics', 90),
+            (5, 'Timur', 'Chemistry', 74),
+            (6, 'Clara', 'Math', 100);
+        """.stripIndent();
+
     static List<TaskDef> tasks() {
         List<TaskDef> tasks = new ArrayList<>();
         tasks.addAll(employees());
         tasks.addAll(customersAndOrders());
         tasks.addAll(products());
         tasks.addAll(students());
+        for (TaskDef task : tasks) {
+            task.setOrderMatters(requiresOrder(task.getId(), task.getDescription()));
+            task.setTests(expandDatasets(task));
+        }
         return tasks;
+    }
+
+    private static List<TestCase> expandDatasets(TaskDef task) {
+        List<TestCase> original = task.getTests();
+        TestCase baseTest = original == null || original.isEmpty() ? null : original.get(0);
+        List<String> datasets = datasetsFor(task.getSetupSql());
+        List<TestCase> expanded = new ArrayList<>();
+        for (int i = 0; i < datasets.size(); i++) {
+            TestCase.TestCaseBuilder builder = TestCase.builder()
+                .name("набор " + (i + 1))
+                .args(List.of())
+                .setupSql(datasets.get(i));
+            if (i == 0 && baseTest != null) {
+                builder.expected(baseTest.getExpected());
+            }
+            expanded.add(builder.build());
+        }
+        return expanded;
+    }
+
+    private static List<String> datasetsFor(String setupSql) {
+        if (EMPLOYEES.equals(setupSql)) {
+            return List.of(EMPLOYEES, EMPLOYEES_2, EMPLOYEES_3, EMPLOYEES_4);
+        }
+        if (CUSTOMERS_AND_ORDERS.equals(setupSql)) {
+            return List.of(CUSTOMERS_AND_ORDERS, CUSTOMERS_AND_ORDERS_2,
+                CUSTOMERS_AND_ORDERS_3, CUSTOMERS_AND_ORDERS_4);
+        }
+        if (PRODUCTS.equals(setupSql)) {
+            return List.of(PRODUCTS, PRODUCTS_2, PRODUCTS_3, PRODUCTS_4);
+        }
+        if (STUDENTS.equals(setupSql)) {
+            return List.of(STUDENTS, STUDENTS_2, STUDENTS_3, STUDENTS_4);
+        }
+        return setupSql == null ? List.of() : List.of(setupSql);
+    }
+
+    private static boolean requiresOrder(String id, String description) {
+        if ("sql-string-agg".equals(id)) {
+            return false;
+        }
+        String text = description == null ? "" : description.toLowerCase(Locale.ROOT);
+        return text.contains("алфавит")
+            || text.contains("сортир")
+            || text.contains("по возрастанию")
+            || text.contains("по убыванию")
+            || text.contains("по имени")
+            || text.contains("по цене")
+            || text.contains("по категории")
+            || text.contains("по предмету")
+            || text.contains("по месяцу")
+            || text.contains("по id")
+            || text.contains("по department");
     }
 
     private static TaskDef.TaskDefBuilder task(String id, String title, String difficulty, String description) {

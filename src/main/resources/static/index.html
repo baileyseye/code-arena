@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/styles.css?v=35">
+    <link rel="stylesheet" href="/styles.css?v=36">
     <!-- Prism.js: подсветка сигнатуры метода -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
@@ -299,17 +299,70 @@
                             </div>
                         </details>
 
-                        <details class="guide-block" id="guideBlock" open>
+                        <details class="guide-block" id="guideBlock" hidden>
                             <summary class="guide-summary">
-                                <span class="guide-title">Как решать</span>
-                                <span id="taskTechnique" class="technique-pill"></span>
+                                <span class="guide-title">Подсказки</span>
+                                <span id="hintLevelLabel" class="technique-pill">1 из 3</span>
                             </summary>
                             <div class="guide-body">
-                                <p id="taskExplanation" class="guide-explanation"></p>
-                                <ol id="taskSteps" class="guide-steps"></ol>
-                                <div id="taskComplexity" class="guide-complexity"></div>
+                                <div class="hint-level">
+                                    <div class="hint-level-title">
+                                        <span>1 · Направление</span>
+                                        <small>с чего начать думать</small>
+                                    </div>
+                                    <p id="taskDirection" class="guide-explanation"></p>
+                                </div>
+                                <div class="hint-actions" id="hintPatternAction">
+                                    <button id="showPatternBtn" class="hint-btn" type="button">Показать паттерн →</button>
+                                </div>
+                                <div class="hint-level" id="hintPattern" hidden>
+                                    <div class="hint-level-title">
+                                        <span>2 · Паттерн</span>
+                                        <small>узнаваемый приём и почему он работает</small>
+                                        <span id="taskTechnique" class="technique-pill"></span>
+                                    </div>
+                                    <p id="taskExplanation" class="guide-explanation"></p>
+                                </div>
+                                <div class="hint-actions" id="hintStepsAction" hidden>
+                                    <button id="showStepsBtn" class="hint-btn" type="button">Показать шаги →</button>
+                                </div>
+                                <div class="hint-level" id="hintSteps" hidden>
+                                    <div class="hint-level-title">
+                                        <span>3 · Шаги решения</span>
+                                        <small>план, по которому можно писать код</small>
+                                    </div>
+                                    <ol id="taskSteps" class="guide-steps"></ol>
+                                    <div id="taskComplexity" class="guide-complexity"></div>
+                                </div>
                             </div>
                         </details>
+
+                        <div class="solution-block" id="solutionBlock" hidden>
+                            <button id="showSolutionBtn" class="solution-toggle" type="button">
+                                <span class="solution-toggle-icon" aria-hidden="true">◇</span>
+                                <span id="showSolutionLabel">Показать разбор и эталон</span>
+                            </button>
+                            <div class="solution-body" id="solutionBody" hidden>
+                                <div class="solution-head">
+                                    <span class="solution-title">Сравнение с эталоном</span>
+                                    <span id="solutionComplexity" class="technique-pill"></span>
+                                </div>
+                                <div class="solution-alternative">
+                                    <div class="solution-subtitle">Альтернативный подход</div>
+                                    <p id="solutionAlternativeText"></p>
+                                </div>
+                                <div class="solution-compare">
+                                    <div class="solution-column">
+                                        <div class="solution-column-title">Ваше решение</div>
+                                        <pre><code id="userSolutionCode"></code></pre>
+                                    </div>
+                                    <div class="solution-column">
+                                        <div class="solution-column-title">Эталонное решение</div>
+                                        <pre><code id="referenceSolutionCode"></code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="examples-block">
                             <div class="examples-title">Примеры</div>
@@ -362,6 +415,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="/app.js?v=36"></script>
+<script src="/app.js?v=37"></script>
 </body>
 </html>

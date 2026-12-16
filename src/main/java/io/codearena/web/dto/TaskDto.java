@@ -33,6 +33,9 @@ public class TaskDto {
     /** Общий принцип решения, применимый к похожим задачам. */
     private String explanation;
 
+    /** Первый уровень подсказки: направление без раскрытия паттерна. */
+    private String direction;
+
     /** Пошаговый план решения из 1–5 микро-задач. */
     private List<String> steps;
 

@@ -48,7 +48,9 @@ const state = {
         ? storedDrafts
         : {},
     practiceParentId: null,
-    running: false
+    running: false,
+    solutionCache: {},
+    lastSubmittedCode: null
 };
 
 let codeEditor = null;
@@ -132,10 +134,26 @@ function cacheElements() {
     els.fileTabName = document.getElementById('fileTabName');
     els.langPill = document.getElementById('langPill');
     els.guideBlock = document.getElementById('guideBlock');
+    els.hintLevelLabel = document.getElementById('hintLevelLabel');
+    els.taskDirection = document.getElementById('taskDirection');
+    els.hintPatternAction = document.getElementById('hintPatternAction');
+    els.showPatternBtn = document.getElementById('showPatternBtn');
+    els.hintPattern = document.getElementById('hintPattern');
     els.taskTechnique = document.getElementById('taskTechnique');
     els.taskExplanation = document.getElementById('taskExplanation');
+    els.hintStepsAction = document.getElementById('hintStepsAction');
+    els.showStepsBtn = document.getElementById('showStepsBtn');
+    els.hintSteps = document.getElementById('hintSteps');
     els.taskSteps = document.getElementById('taskSteps');
     els.taskComplexity = document.getElementById('taskComplexity');
+    els.solutionBlock = document.getElementById('solutionBlock');
+    els.showSolutionBtn = document.getElementById('showSolutionBtn');
+    els.showSolutionLabel = document.getElementById('showSolutionLabel');
+    els.solutionBody = document.getElementById('solutionBody');
+    els.solutionComplexity = document.getElementById('solutionComplexity');
+    els.solutionAlternativeText = document.getElementById('solutionAlternativeText');
+    els.userSolutionCode = document.getElementById('userSolutionCode');
+    els.referenceSolutionCode = document.getElementById('referenceSolutionCode');
     els.taskExamples = document.getElementById('taskExamples');
     els.runBtn = document.getElementById('runBtn');
     els.runIcon = document.getElementById('runIcon');
@@ -175,6 +193,9 @@ function bindEvents() {
     els.resetBtn.addEventListener('click', resetTask);
     els.backBtn.addEventListener('click', goBack);
     els.nextTaskBtn.addEventListener('click', openNextTask);
+    els.showPatternBtn.addEventListener('click', revealPatternHint);
+    els.showStepsBtn.addEventListener('click', revealStepsHint);
+    els.showSolutionBtn.addEventListener('click', toggleSolution);
 
     els.categoryList.addEventListener('click', event => {
         if (event.target.closest('[data-expand-categories]')) {
@@ -964,7 +985,10 @@ function showTask(task, options = {}) {
     els.taskDescription.textContent = task.description || '';
     els.theoryBlock.hidden = !task.theory;
     els.taskTheory.textContent = task.theory || '';
+    state.lastSubmittedCode = null;
+    resetGuide();
     renderGuide(task);
+    resetSolutionBlock();
     renderExamples(task);
 
     initEditorIfNeeded();
@@ -1054,14 +1078,106 @@ function renderSignature(signature) {
     }
 }
 
+function resetGuide() {
+    els.guideBlock.open = false;
+    els.hintLevelLabel.textContent = '1 из 3';
+    els.hintPattern.hidden = true;
+    els.hintPatternAction.hidden = false;
+    els.hintSteps.hidden = true;
+    els.hintStepsAction.hidden = true;
+}
+
+function revealPatternHint() {
+    els.hintPattern.hidden = false;
+    els.hintPatternAction.hidden = true;
+    els.hintStepsAction.hidden = false;
+    els.hintLevelLabel.textContent = '2 из 3';
+}
+
+function revealStepsHint() {
+    els.hintSteps.hidden = false;
+    els.hintStepsAction.hidden = true;
+    els.hintLevelLabel.textContent = '3 из 3';
+}
+
+function resetSolutionBlock() {
+    els.solutionBlock.hidden = false;
+    els.solutionBody.hidden = true;
+    els.showSolutionLabel.textContent = 'Показать разбор и эталон';
+    els.solutionComplexity.textContent = '';
+    els.solutionComplexity.hidden = true;
+    els.solutionAlternativeText.textContent = '';
+    els.userSolutionCode.textContent = '';
+    els.referenceSolutionCode.textContent = '';
+}
+
+async function toggleSolution() {
+    if (!state.activeTask) {
+        return;
+    }
+    if (!els.solutionBody.hidden) {
+        els.solutionBody.hidden = true;
+        els.showSolutionLabel.textContent = 'Показать разбор и эталон';
+        return;
+    }
+    const solved = isCatalogTask(state.activeTask) && state.solved.has(state.activeTask.id);
+    if (!solved) {
+        const confirmed = window.confirm('Задача ещё не решена. Показать разбор и эталонное решение?');
+        if (!confirmed) {
+            return;
+        }
+    }
+    await showSolution();
+}
+
+async function showSolution() {
+    const task = state.activeTask;
+    if (!task) {
+        return;
+    }
+    try {
+        const solution = await fetchSolution(task);
+        if (!state.activeTask || state.activeTask.id !== task.id) {
+            return;
+        }
+        els.solutionComplexity.textContent = solution.complexity ? `Сложность: ${solution.complexity}` : '';
+        els.solutionComplexity.hidden = !solution.complexity;
+        els.solutionAlternativeText.textContent = solution.alternative || '';
+        els.referenceSolutionCode.textContent = solution.code || '';
+        els.userSolutionCode.textContent = state.lastSubmittedCode !== null
+            ? state.lastSubmittedCode
+            : (codeEditor ? codeEditor.getValue() : '');
+        els.solutionBody.hidden = false;
+        els.showSolutionLabel.textContent = 'Скрыть разбор';
+    } catch (error) {
+        console.error('Не удалось загрузить разбор:', error);
+        showToast('Не удалось загрузить разбор задачи.', 'error');
+    }
+}
+
+async function fetchSolution(task) {
+    if (state.solutionCache[task.id]) {
+        return state.solutionCache[task.id];
+    }
+    const solution = await fetchJson(`${API}/tasks/${encodeURIComponent(task.id)}/solution`);
+    state.solutionCache[task.id] = solution;
+    return solution;
+}
+
+function revealSolutionAfterSuccess() {
+    showSolution();
+}
+
 function renderGuide(task) {
     const steps = Array.isArray(task.steps) ? task.steps : [];
-    const hasGuide = Boolean(task.explanation || steps.length);
+    const hasGuide = Boolean(task.direction || task.explanation || steps.length);
     els.guideBlock.hidden = !hasGuide;
     if (!hasGuide) {
         return;
     }
 
+    els.taskDirection.textContent = task.direction
+        || 'Сначала разберите примеры вручную и сформулируйте, какие данные нужно хранить по ходу решения.';
     els.taskTechnique.textContent = task.technique || '';
     els.taskTechnique.hidden = !task.technique;
     els.taskExplanation.textContent = task.explanation || '';
@@ -1086,12 +1202,13 @@ function renderGuide(task) {
 
 function renderExamples(task) {
     const samples = Array.isArray(task.samples) ? task.samples : [];
+    const isSql = String(task.language || '').toLowerCase() === 'sql';
     if (!samples.length) {
-        els.taskExamples.innerHTML = '<div class="list-empty">Примеры появятся после обновления сервера.</div>';
+        els.taskExamples.innerHTML = isSql
+            ? '<div class="list-empty">Ожидаемый результат скрыт: запрос проверится на нескольких наборах данных.</div>'
+            : '<div class="list-empty">Примеры появятся после обновления сервера.</div>';
         return;
     }
-
-    const isSql = String(task.language || '').toLowerCase() === 'sql';
     els.taskExamples.innerHTML = samples.map((sample, index) => `
         <div class="example">
             <div class="example-label">Пример ${index + 1}</div>
@@ -1317,13 +1434,14 @@ async function runTask() {
 
     const task = state.activeTask;
     state.running = true;
+    state.lastSubmittedCode = codeEditor.getValue();
     setRunning(true);
 
     try {
         const result = await fetchJson(`${API}/tasks/${encodeURIComponent(task.id)}/run`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: codeEditor.getValue(), className: task.className })
+            body: JSON.stringify({ code: state.lastSubmittedCode, className: task.className })
         });
 
         renderResults(result);
@@ -1362,6 +1480,7 @@ function handleResult(task, result) {
     if (!isCatalogTask(task)) {
         celebrate();
         showToast('Практика пройдена! Возвращайтесь к основной задаче.', 'success');
+        revealSolutionAfterSuccess();
         return;
     }
 
@@ -1384,6 +1503,7 @@ function handleResult(task, result) {
     } else {
         showToast('Все тесты пройдены.', 'success');
     }
+    revealSolutionAfterSuccess();
 }
 
 function renderResults(result) {
@@ -1460,10 +1580,6 @@ function testCardHtml(test) {
     if (!passed) {
         if (isSql) {
             details += `
-        <div class="test-io">
-            <span class="test-io-label">Ожидалось</span>
-            <code class="ok">${escapeHtml(displayValue(test.expected))}</code>
-        </div>
         <div class="test-io">
             <span class="test-io-label">Получено</span>
             <code class="bad">${escapeHtml(displayValue(test.actual))}</code>

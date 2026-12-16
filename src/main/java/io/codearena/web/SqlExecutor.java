@@ -10,6 +10,7 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -73,22 +74,27 @@ public class SqlExecutor {
         try (Connection connection = DriverManager.getConnection(JDBC_URL, USER, PASSWORD)) {
             connection.setAutoCommit(false);
             try (Statement statement = connection.createStatement()) {
-                if (task.getSetupSql() != null && !task.getSetupSql().isBlank()) {
-                    statement.execute(task.getSetupSql());
+                String setup = testCase.getSetupSql() != null && !testCase.getSetupSql().isBlank()
+                    ? testCase.getSetupSql()
+                    : task.getSetupSql();
+                if (setup != null && !setup.isBlank()) {
+                    statement.execute(setup);
                 }
+                List<String> expectedRows = expectedRows(task, testCase, statement);
+                List<String> actualRows;
                 try (ResultSet resultSet = statement.executeQuery(userSql)) {
-                    String actual = formatResult(resultSet);
-                    boolean passed = normalize(testCase.getExpected()).equals(normalize(actual));
-                    return TestCaseResultDto.builder()
-                        .name(testCase.getName())
-                        .input("")
-                        .expected(testCase.getExpected())
-                        .actual(actual)
-                        .passed(passed)
-                        .error(passed ? null : "Ожидалось: " + testCase.getExpected() + ", получено: " + actual)
-                        .elapsedMs(System.currentTimeMillis() - start)
-                        .build();
+                    actualRows = formatRows(resultSet);
                 }
+                boolean passed = matches(expectedRows, actualRows, task.isOrderMatters());
+                return TestCaseResultDto.builder()
+                    .name(testCase.getName())
+                    .input("")
+                    .expected(null)
+                    .actual(displayRows(actualRows))
+                    .passed(passed)
+                    .error(passed ? null : "Результат не совпал с ожидаемым")
+                    .elapsedMs(System.currentTimeMillis() - start)
+                    .build();
             } finally {
                 connection.rollback();
             }
@@ -96,7 +102,7 @@ public class SqlExecutor {
             return TestCaseResultDto.builder()
                 .name(testCase.getName())
                 .input(userSql)
-                .expected(testCase.getExpected())
+                .expected(null)
                 .actual("Ошибка SQL")
                 .passed(false)
                 .error(e.getMessage())
@@ -105,7 +111,47 @@ public class SqlExecutor {
         }
     }
 
-    private String formatResult(ResultSet resultSet) throws SQLException {
+    private List<String> expectedRows(TaskDef task, TaskDef.TestCase testCase, Statement statement)
+        throws SQLException {
+        if (testCase.getExpected() != null && !testCase.getExpected().isBlank()) {
+            return parseExpected(testCase.getExpected());
+        }
+        if (task.getSolution() == null || task.getSolution().isBlank()) {
+            throw new SQLException("Не задан эталонный запрос для проверки");
+        }
+        try (ResultSet resultSet = statement.executeQuery(task.getSolution())) {
+            return formatRows(resultSet);
+        }
+    }
+
+    private List<String> parseExpected(String expected) {
+        if ("[]".equals(normalize(expected)) || expected.isBlank()) {
+            return List.of();
+        }
+        List<String> rows = new ArrayList<>();
+        for (String row : expected.split(";")) {
+            if (!row.isBlank()) {
+                rows.add(row.trim());
+            }
+        }
+        return rows;
+    }
+
+    private boolean matches(List<String> expectedRows, List<String> actualRows, boolean orderMatters) {
+        List<String> expected = expectedRows.stream()
+            .map(this::normalize)
+            .collect(Collectors.toCollection(ArrayList::new));
+        List<String> actual = actualRows.stream()
+            .map(this::normalize)
+            .collect(Collectors.toCollection(ArrayList::new));
+        if (!orderMatters) {
+            Collections.sort(expected);
+            Collections.sort(actual);
+        }
+        return expected.equals(actual);
+    }
+
+    private List<String> formatRows(ResultSet resultSet) throws SQLException {
         ResultSetMetaData meta = resultSet.getMetaData();
         List<String> rows = new ArrayList<>();
         while (resultSet.next()) {
@@ -117,6 +163,10 @@ public class SqlExecutor {
             }
             rows.add(String.join(" | ", columns));
         }
+        return rows;
+    }
+
+    private String displayRows(List<String> rows) {
         return rows.isEmpty() ? "[]" : String.join("; ", rows);
     }
 

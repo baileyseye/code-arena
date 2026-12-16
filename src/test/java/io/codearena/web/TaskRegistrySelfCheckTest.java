@@ -113,6 +113,35 @@ class TaskRegistrySelfCheckTest {
     }
 
     @Test
+    void sqlTasksUseMultipleDistinctDatasets() {
+        List<String> problems = new ArrayList<>();
+
+        for (TaskDef task : registry.getAllTasks()) {
+            if (!"sql".equalsIgnoreCase(task.getLanguage())) {
+                continue;
+            }
+            List<TaskDef.TestCase> tests = task.getTests();
+            if (tests == null || tests.size() < 3 || tests.size() > 5) {
+                problems.add(task.getId() + ": тестов " + (tests == null ? 0 : tests.size())
+                    + ", нужно от 3 до 5 наборов данных");
+                continue;
+            }
+            if (tests.stream().anyMatch(test -> test.getSetupSql() == null || test.getSetupSql().isBlank())) {
+                problems.add(task.getId() + ": у теста нет собственного setupSql");
+            }
+            long distinctDatasets = tests.stream()
+                .map(TaskDef.TestCase::getSetupSql)
+                .distinct()
+                .count();
+            if (distinctDatasets != tests.size()) {
+                problems.add(task.getId() + ": наборы данных повторяются");
+            }
+        }
+
+        assertTrue(problems.isEmpty(), () -> "Проблемы SQL-наборов данных:\n" + String.join("\n", problems));
+    }
+
+    @Test
     void allReferenceSolutionsPassTheirTests() {
         TaskRunner runner = new TaskRunner(new CompileService(), new SqlExecutor(), new SpringValidator());
         List<String> failures = new ArrayList<>();

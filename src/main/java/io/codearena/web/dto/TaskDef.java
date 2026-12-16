@@ -30,6 +30,12 @@ public class TaskDef {
     /** Объяснение общего принципа, который переносится на похожие задачи. */
     private String explanation;
 
+    /** Направление для первого уровня подсказки: куда смотреть, не раскрывая паттерн. */
+    private String direction;
+
+    /** Альтернативный подход, который показывается вместе с эталонным решением. */
+    private String alternative;
+
     /** План решения из 1–5 последовательных микро-задач. */
     private List<String> steps;
 
@@ -58,6 +64,9 @@ public class TaskDef {
 
     /** SQL-скрипт создания схемы и тестовых данных для SQL-задач. */
     private String setupSql;
+
+    /** Нужно ли для SQL-задачи сравнивать строки результата с учётом порядка. */
+    private boolean orderMatters;
 
     /** Проверки структуры для Spring-задач: аннотации, поля, методы. */
     private List<String> springChecks;
@@ -88,5 +97,8 @@ public class TaskDef {
         private String name;
         private List<String> args;
         private String expected;
+
+        /** Отдельный набор данных для SQL-теста; null — использовать setupSql задачи. */
+        private String setupSql;
     }
 }

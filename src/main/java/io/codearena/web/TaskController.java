@@ -4,6 +4,7 @@ import io.codearena.web.dto.CompileRequest;
 import io.codearena.web.dto.RunResultDto;
 import io.codearena.web.dto.TaskDto;
 import io.codearena.web.dto.TaskDef;
+import io.codearena.web.dto.TaskSolutionDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -51,6 +52,22 @@ public class TaskController {
     @GetMapping("/tasks/{id}")
     public ResponseEntity<TaskDto> byId(@PathVariable String id) {
         return registry.findTaskById(id).map(t -> ResponseEntity.ok(toDto(t)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** Эталон, сложность и альтернативный подход: открываются после решения или явного запроса. */
+    @GetMapping("/tasks/{id}/solution")
+    public ResponseEntity<TaskSolutionDto> solution(@PathVariable String id) {
+        return registry.findTaskById(id)
+                .filter(task -> task.getSolution() != null && !task.getSolution().isBlank())
+                .map(task -> ResponseEntity.ok(TaskSolutionDto.builder()
+                        .id(task.getId())
+                        .code(task.getSolution())
+                        .technique(task.getTechnique())
+                        .complexity(task.getComplexity())
+                        .explanation(task.getExplanation())
+                        .alternative(task.getAlternative())
+                        .build()))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -110,17 +127,18 @@ public class TaskController {
                 .technique(task.getTechnique())
                 .complexity(task.getComplexity())
                 .explanation(task.getExplanation())
+                .direction(task.getDirection())
                 .steps(task.getSteps() == null ? List.of() : task.getSteps())
                 .practices(buildPracticeLinks(task))
-                .samples(task.getTests() == null ? List.of() : task.getTests().stream()
-                        .limit(2)
-                        .map(test -> TaskDto.TestSample.builder()
-                                .input("sql".equalsIgnoreCase(task.getLanguage())
-                                        ? "PostgreSQL"
-                                        : String.join(" | ", test.getArgs()))
-                                .expected(test.getExpected())
-                                .build())
-                        .toList())
+                .samples("sql".equalsIgnoreCase(task.getLanguage()) || task.getTests() == null
+                        ? List.of()
+                        : task.getTests().stream()
+                            .limit(2)
+                            .map(test -> TaskDto.TestSample.builder()
+                                    .input(String.join(" | ", test.getArgs()))
+                                    .expected(test.getExpected())
+                                    .build())
+                            .toList())
                 .build();
     }
 }

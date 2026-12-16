@@ -1970,6 +1970,187 @@ kbd {
     padding: 0 11px 11px;
 }
 
+.hint-level {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hint-level-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--muted-2);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.hint-level-title small {
+    color: #6f7a90;
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.hint-level-title .technique-pill {
+    max-width: 100%;
+    margin-left: 0;
+    text-transform: none;
+    letter-spacing: 0.01em;
+}
+
+.hint-actions {
+    display: flex;
+}
+
+.hint-btn {
+    padding: 5px 10px;
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    border-radius: 8px;
+    background: rgba(167, 139, 250, 0.09);
+    color: #c4b5fd;
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.hint-btn:hover {
+    background: rgba(167, 139, 250, 0.16);
+    border-color: rgba(167, 139, 250, 0.45);
+    transform: translateY(-1px);
+}
+
+.solution-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid rgba(200, 246, 93, 0.18);
+    border-radius: 11px;
+    background: linear-gradient(180deg, rgba(200, 246, 93, 0.06), rgba(200, 246, 93, 0.015));
+    overflow: hidden;
+}
+
+.solution-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 11px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-align: left;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.solution-toggle:hover {
+    background: rgba(200, 246, 93, 0.07);
+    color: var(--text);
+}
+
+.solution-toggle-icon {
+    color: var(--lime);
+    font-size: 12px;
+    line-height: 1;
+}
+
+.solution-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: min(46vh, 460px);
+    overflow-y: auto;
+    padding: 0 11px 11px;
+    overscroll-behavior: contain;
+}
+
+.solution-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(200, 246, 93, 0.16);
+}
+
+.solution-title {
+    color: var(--lime);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.solution-head .technique-pill {
+    max-width: 62%;
+}
+
+.solution-subtitle {
+    margin-bottom: 4px;
+    color: var(--muted-2);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.solution-alternative p {
+    color: #bcc5d6;
+    font-size: 11.5px;
+    line-height: 1.65;
+}
+
+.solution-compare {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+.solution-column {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.014);
+    overflow: hidden;
+}
+
+.solution-column-title {
+    padding: 6px 9px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted-2);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.solution-column pre {
+    max-height: 230px;
+    margin: 0;
+    padding: 9px;
+    overflow: auto;
+    color: #c9d1e0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.55;
+    white-space: pre;
+}
+
+.solution-column code {
+    font-family: inherit;
+}
+
 .guide-explanation {
     color: #bcc5d6;
     font-size: 12px;
@@ -2672,7 +2853,8 @@ kbd {
         grid-row: 1 / span 2;
     }
 
-    .guide-block {
+    .guide-block,
+    .solution-block {
         grid-column: 1 / -1;
     }
 }
@@ -2794,6 +2976,10 @@ kbd {
     .examples-block {
         grid-column: auto;
         grid-row: auto;
+    }
+
+    .solution-compare {
+        grid-template-columns: 1fr;
     }
 
     .editor-pane {
