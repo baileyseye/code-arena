@@ -28,6 +28,7 @@ final class PracticeTasks {
         tasks.addAll(mathAndDp());
         tasks.addAll(trees());
         tasks.addAll(extras());
+        tasks.addAll(extraSteps());
         return tasks;
     }
 
@@ -98,8 +99,8 @@ final class PracticeTasks {
     private static List<TaskDef> edgeAndScan() {
         return List.of(
             task("p-guard-int-array", "Защита от null и пустого массива",
-                "Первый шаг почти любой задачи с массивом: проверить null и длину 0. "
-                    + "Верните первый элемент, а для null или пустого массива — 0.",
+                "Дан массив целых чисел nums (может быть null или пустым). Верните его первый элемент, "
+                    + "а если массив null или пуст — 0. Примеры: [5, 7] → 5, [] → 0, null → 0.",
                 "int firstOrZero(int[] nums)", "firstOrZero", List.of("int[]"))
                 .starterCode(starter("", "int firstOrZero(int[] nums)", "0"))
                 .solution(solution("", """
@@ -117,8 +118,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-guard-string", "Защита от null и пустой строки",
-                "Проверка строки на null и пустоту — базовый защитный шаг. "
-                    + "Верните длину строки или 0, если строка null.",
+                "Дана строка s (может быть null или пустой). Верните её длину, "
+                    + "а для null — 0. Примеры: 'abc' → 3, '' → 0, null → 0.",
                 "int lengthOrZero(String s)", "lengthOrZero", List.of("String"))
                 .starterCode(starter("", "int lengthOrZero(String s)", "0"))
                 .solution(solution("", """
@@ -133,8 +134,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-guard-list", "Защита от null и пустого списка",
-                "Для List проверка на null делается до вызова size(). "
-                    + "Верните размер списка или 0 для null.",
+                "Дан список целых чисел nums (может быть null или пустым). Верните количество элементов, "
+                    + "а для null — 0. Примеры: [1, 2] → 2, [] → 0, null → 0.",
                 "int sizeOrZero(List<Integer> nums)", "sizeOrZero", List.of("List<Integer>"))
                 .starterCode(starter("import java.util.List;", "int sizeOrZero(List<Integer> nums)", "0"))
                 .solution(solution("import java.util.List;", """
@@ -149,8 +150,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-guard-tree", "Защита от пустого дерева",
-                "Рекурсия по дереву начинается с проверки root == null. "
-                    + "Верните значение корня или 0, если дерево пустое.",
+                "Дано бинарное дерево root (может быть null; дерево передаётся списком уровней с null). "
+                    + "Верните значение корня, а для пустого дерева — 0. Примеры: [7] → 7, null → 0.",
                 "int valueOrZero(TreeNode root)", "valueOrZero", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int valueOrZero(TreeNode root)", "0"))
                 .solution(treeSolution("", """
@@ -165,8 +166,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-distance", "Модуль разницы",
-                "Расстояние между числами — это Math.abs(a - b). "
-                    + "Верните расстояние между value и target.",
+                "Даны два целых числа value и target (могут быть отрицательными). "
+                    + "Верните модуль их разницы |value - target|. Примеры: 5 и -3 → 8, -2 и -7 → 5, 3 и 0 → 3.",
                 "int distance(int value, int target)", "distance", List.of("int", "int"))
                 .starterCode(starter("", "int distance(int value, int target)", "0"))
                 .solution(solution("", """
@@ -181,8 +182,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-first-distance", "Расстояние первого кандидата",
-                "Возьмите первый элемент как кандидата и посчитайте его расстояние до target. "
-                    + "Для null или пустого массива верните 0.",
+                "Дан массив целых nums и число target. Возьмите первый элемент массива и верните "
+                    + "модуль разницы nums[0] и target. Для null или пустого массива верните 0. "
+                    + "Примеры: [-150, 1000, 78], target -1 → 149; [5, 1], target 5 → 0; [], target 7 → 0.",
                 "int firstDistance(int[] nums, int target)", "firstDistance", List.of("int[]", "int"))
                 .starterCode(starter("", "int firstDistance(int[] nums, int target)", "0"))
                 .solution(solution("", """
@@ -200,8 +202,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-one-pass-closest", "Один проход: ближайшее значение",
-                "Шаблон одного прохода: запомните лучший элемент и его расстояние, "
-                    + "затем на каждом шаге сравнивайте нового кандидата с лучшим.",
+                "Дан массив целых nums и число target; числа могут быть отрицательными. Верните элемент "
+                    + "массива, ближайший к target по модулю разницы; при равном расстоянии — первый встреченный. "
+                    + "Для null или пустого массива верните 0. Примеры: [-150, 1000, 78], target -1 → 78; "
+                    + "[1, 2, 3], target 2 → 2; [], target 5 → 0.",
                 "int closest(int[] nums, int target)", "closest", List.of("int[]", "int"))
                 .starterCode(starter("", "int closest(int[] nums, int target)", "0"))
                 .solution(solution("", """
@@ -228,8 +232,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-sum", "Накопление суммы в цикле",
-                "Аккумулятор — переменная, которая обновляется на каждом шаге. "
-                    + "Просуммируйте все элементы массива.",
+                "Дан массив целых чисел nums (элементы могут быть отрицательными). "
+                    + "Верните сумму всех элементов; для пустого массива верните 0. "
+                    + "Примеры: [1, 2, 3] → 6, [-1, 1] → 0, [] → 0.",
                 "int sum(int[] nums)", "sum", List.of("int[]"))
                 .starterCode(starter("", "int sum(int[] nums)", "0"))
                 .solution(solution("", """
@@ -248,8 +253,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-max", "Поиск максимума одним проходом",
-                "Максимум ищется за один проход: текущий элемент сравнивается с лучшим. "
-                    + "Верните максимальное значение массива.",
+                "Дан непустой массив целых чисел nums (числа могут быть отрицательными). "
+                    + "Верните максимальный элемент. Примеры: [3, 9, 2] → 9, [-5, -1, -3] → -1, [4] → 4.",
                 "int max(int[] nums)", "max", List.of("int[]"))
                 .starterCode(starter("", "int max(int[] nums)", "0"))
                 .solution(solution("", """
@@ -270,8 +275,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-count-even", "Счётчик по условию",
-                "Счётчик увеличивается только тогда, когда элемент удовлетворяет условию. "
-                    + "Посчитайте чётные числа.",
+                "Дан массив целых чисел nums (ноль считается чётным, отрицательные тоже бывают). "
+                    + "Верните количество чётных элементов (делящихся на 2 без остатка). "
+                    + "Примеры: [1, 2, 4, 3] → 2, [2, 4, 6] → 3, [] → 0.",
                 "int countEven(int[] nums)", "countEven", List.of("int[]"))
                 .starterCode(starter("", "int countEven(int[] nums)", "0"))
                 .solution(solution("", """
@@ -295,8 +301,10 @@ final class PracticeTasks {
     private static List<TaskDef> pointersAndHash() {
         return List.of(
             task("p-two-sum-sorted", "Два указателя на отсортированном массиве",
-                "Держите left и right на краях. Если сумма мала — двигайте left, "
-                    + "если велика — right. Верните индексы пары.",
+                "Дан отсортированный по возрастанию массив целых nums и число target. Найдите два элемента "
+                    + "с разными индексами, сумма которых равна target, и верните их индексы [i, j] (i < j). "
+                    + "Если пары нет — пустой массив. Примеры: [1, 2, 3, 4, 6], target 10 → [3, 4]; "
+                    + "[1, 3, 5], target 6 → [0, 2]; [1, 2, 3], target 100 → [].",
                 "int[] twoSumSorted(int[] nums, int target)", "twoSumSorted", List.of("int[]", "int"))
                 .starterCode(starter("", "int[] twoSumSorted(int[] nums, int target)", "new int[0]"))
                 .solution(solution("", """
@@ -324,8 +332,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-reverse", "Разворот массива двумя указателями",
-                "Меняйте местами элементы с краёв и двигайте указатели внутрь. "
-                    + "Верните развёрнутый массив.",
+                "Дан массив целых чисел nums. Верните новый массив с элементами в обратном порядке, "
+                    + "не изменяя исходный. Примеры: [1, 2, 3] → [3, 2, 1], [1, 2, 3, 4] → [4, 3, 2, 1], "
+                    + "[] → [].",
                 "int[] reverse(int[] nums)", "reverse", List.of("int[]"))
                 .starterCode(starter("", "int[] reverse(int[] nums)", "new int[0]"))
                 .solution(solution("", """
@@ -350,8 +359,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-remove-duplicates", "Сжатие дубликатов in-place",
-                "В отсортированном массиве дубликаты идут подряд. "
-                    + "Указатель unique пишет только новые значения и возвращает длину уникальной части.",
+                "Дан отсортированный по неубыванию массив целых nums. Удалите дубликаты на месте так, "
+                    + "чтобы первые k элементов содержали уникальные значения в исходном порядке, "
+                    + "а остальное содержимое массива не важно; верните k — количество уникальных элементов. "
+                    + "Для пустого массива верните 0. Примеры: [1, 1, 2] → 2 (начало [1, 2]); "
+                    + "[0, 0, 1, 1, 2, 3, 3, 4] → 5; [] → 0.",
                 "int removeDuplicates(int[] nums)", "removeDuplicates", List.of("int[]"))
                 .starterCode(starter("", "int removeDuplicates(int[] nums)", "0"))
                 .solution(solution("", """
@@ -375,8 +387,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-container-water", "Жадные два указателя",
-                "Площадь ограничена меньшей высотой. Двигайте внутрь тот указатель, "
-                    + "который ниже: только он мешает увеличить площадь.",
+                "Дан массив неотрицательных целых height — высоты вертикальных стен. Выберите две стены "
+                    + "с разными индексами i < j; объём сосуда равен min(height[i], height[j]) * (j - i). "
+                    + "Верните максимальный возможный объём; если стен меньше двух — 0. "
+                    + "Примеры: [1, 8, 6, 2, 5, 4, 8, 3, 7] → 49, [1, 1] → 1, [4, 3, 2, 1, 4] → 16.",
                 "int maxArea(int[] height)", "maxArea", List.of("int[]"))
                 .starterCode(starter("", "int maxArea(int[] height)", "0"))
                 .solution(solution("", """
@@ -403,8 +417,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-has-duplicate", "HashSet: есть ли повтор",
-                "Set хранит уже встреченные значения. Если add вернул false — значение повторяется. "
-                    + "Решите за один проход.",
+                "Дан массив целых чисел nums. Верните true, если какое-либо значение встречается "
+                    + "в массиве хотя бы дважды, и false, если все элементы уникальны. "
+                    + "Примеры: [1, 2, 3, 1] → true, [1, 2, 3] → false, [] → false.",
                 "boolean hasDuplicate(int[] nums)", "hasDuplicate", List.of("int[]"))
                 .starterCode(starter("import java.util.HashSet;\nimport java.util.Set;",
                     "boolean hasDuplicate(int[] nums)", "false"))
@@ -426,8 +441,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-two-sum-hash", "HashMap: значение → индекс",
-                "Для текущего числа ищите complement = target - nums[i] в Map. "
-                    + "Если он есть — пара найдена; иначе сохраните текущее значение.",
+                "Дан массив целых nums и число target. Найдите два элемента с разными индексами, "
+                    + "сумма которых равна target, и верните их индексы [i, j] (i < j). "
+                    + "Если пары нет — пустой массив. Примеры: [2, 7, 11, 15], target 9 → [0, 1]; "
+                    + "[3, 2, 4], target 6 → [1, 2]; [3, 3], target 6 → [0, 1].",
                 "int[] twoSum(int[] nums, int target)", "twoSum", List.of("int[]", "int"))
                 .starterCode(starter("import java.util.HashMap;\nimport java.util.Map;",
                     "int[] twoSum(int[] nums, int target)", "new int[0]"))
@@ -451,8 +468,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-frequency", "Подсчёт частот в Map",
-                "Map&lt;ключ, количество&gt; — основа группировок. "
-                    + "Для каждого слова увеличивайте счётчик; TreeMap даёт стабильный порядок ключей.",
+                "Дан список строк words. Посчитайте, сколько раз встречается каждое слово, и верните "
+                    + "Map, где ключ — слово, а значение — количество его вхождений (Integer). "
+                    + "Ключи в Map должны идти по алфавиту. Для пустого списка верните пустой Map. "
+                    + "Примеры: [a, b, a] → {a=2, b=1}; [java] → {java=1}; [] → {}.",
                 "Map<String, Integer> frequency(List<String> words)", "frequency", List.of("List<String>"))
                 .starterCode(starter("import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;",
                     "Map<String, Integer> frequency(List<String> words)", "Map.of()"))
@@ -475,8 +494,10 @@ final class PracticeTasks {
     private static List<TaskDef> stringsAndSearch() {
         return List.of(
             task("p-anagram", "Частотный массив для анаграмм",
-                "Посчитайте частоты букв: плюс из первой строки, минус из второй. "
-                    + "Если все счётчики нулевые — строки анаграммы.",
+                "Даны две строки a и b из строчных латинских букв. Верните true, если одна строка "
+                    + "является анаграммой другой (те же буквы с тем же количеством повторений, в любом порядке), "
+                    + "иначе false. Примеры: 'anagram' и 'nagaram' → true, 'rat' и 'car' → false, "
+                    + "'ab' и 'a' → false.",
                 "boolean isAnagram(String a, String b)", "isAnagram", List.of("String", "String"))
                 .starterCode(starter("", "boolean isAnagram(String a, String b)", "false"))
                 .solution(solution("", """
@@ -504,8 +525,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-prefix", "Общий префикс по колонкам",
-                "Фиксируйте индекс символа и проверяйте его во всех строках. "
-                    + "Первое расхождение задаёт длину общего префикса.",
+                "Дан массив строк words (может быть null или пустым; слова из строчных латинских букв). "
+                    + "Верните самый длинный общий префикс всех строк; если общего префикса нет или массив пуст — "
+                    + "пустую строку. Примеры: ['flower', 'flow', 'flight'] → 'fl'; ['dog', 'car'] → ''; [] → ''.",
                 "String longestCommonPrefix(String[] words)", "longestCommonPrefix", List.of("String[]"))
                 .starterCode(starter("", "String longestCommonPrefix(String[] words)", "\"\""))
                 .solution(solution("", """
@@ -531,8 +553,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stack-brackets", "Стек для вложенных структур",
-                "Открывающие скобки кладём в стек, на закрывающую сверяем вершину. "
-                    + "В конце стек должен быть пустым.",
+                "Дана строка s, состоящая из символов ()[]{} (возможно, пустая). Верните true, если "
+                    + "скобки расставлены корректно: каждой открывающей соответствует закрывающая того же типа "
+                    + "в правильном порядке, иначе false. Примеры: '()[]{}' → true, '{[]}' → true, "
+                    + "'([)]' → false, '(' → false.",
                 "boolean validBrackets(String s)", "validBrackets", List.of("String"))
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "boolean validBrackets(String s)", "false"))
@@ -569,10 +593,13 @@ final class PracticeTasks {
                 .build(),
 
             task("p-normalize-words", "Нормализация строк",
-                "Перед сравнением приведите строки к одному виду: trim, lowercase, "
-                    + "уберите пустые, повторы и отсортируйте.",
+                "Дан список строк words. Для каждой строки удалите пробелы по краям, приведите к нижнему "
+                    + "регистру, уберите пустые строки, удалите дубликаты и отсортируйте результат по алфавиту. "
+                    + "Верните новый список. Примеры: ['Ivan', ' anna ', '', 'ANNA'] → [anna, ivan]; "
+                    + "[] → []; [' Java '] → [java].",
                 "List<String> normalize(List<String> words)", "normalize", List.of("List<String>"))
-                .starterCode(starter("import java.util.List;", "List<String> normalize(List<String> words)", "List.of()"))
+                .starterCode(starter("import java.util.List;", "List<String> normalize(List<String> words)",
+                    "List.of()"))
                 .solution(solution("import java.util.List;", """
                     public static List<String> normalize(List<String> words) {
                         return words.stream()
@@ -591,8 +618,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-sort", "Сортировка массива",
-                "Сортировка — первый шаг во многих алгоритмах с двумя указателями. "
-                    + "Верните отсортированную копию, не меняя исходный массив.",
+                "Дан массив целых чисел nums. Верните новый массив с теми же элементами, отсортированными "
+                    + "по возрастанию, не изменяя исходный массив. Примеры: [5, 1, 3, 2] → [1, 2, 3, 5]; "
+                    + "[1, -5, -2] → [-5, -2, 1]; [] → [].",
                 "int[] sortArray(int[] nums)", "sortArray", List.of("int[]"))
                 .starterCode(starter("import java.util.Arrays;", "int[] sortArray(int[] nums)", "new int[0]"))
                 .solution(solution("import java.util.Arrays;", """
@@ -609,8 +637,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-binary-search", "Бинарный поиск",
-                "Делите отсортированный массив пополам и отбрасывайте половину. "
-                    + "Верните индекс target или -1.",
+                "Дан отсортированный по возрастанию массив целых nums и число target. Верните индекс "
+                    + "элемента, равного target, или -1, если такого элемента нет (если target встречается "
+                    + "несколько раз, подойдёт индекс любого вхождения). Примеры: [-1, 0, 3, 5, 9, 12], "
+                    + "target 9 → 4; [-1, 0, 3, 5, 9, 12], target 2 → -1; [1, 3, 5], target 1 → 0.",
                 "int indexOf(int[] nums, int target)", "indexOf", List.of("int[]", "int"))
                 .starterCode(starter("", "int indexOf(int[] nums, int target)", "-1"))
                 .solution(solution("", """
@@ -641,10 +671,12 @@ final class PracticeTasks {
     private static List<TaskDef> streams() {
         return List.of(
             task("p-stream-filter", "Stream: фильтрация",
-                "filter оставляет только элементы, прошедшие предикат. "
-                    + "Верните только положительные числа, сохраняя порядок.",
+                "Дан список целых чисел nums. Верните новый список только положительных чисел (строго > 0) "
+                    + "в том же порядке, что и во входе; отрицательные числа и нули отбросьте. "
+                    + "Примеры: [5, -3, 8, 0, 12] → [5, 8, 12]; [-1, -2] → []; [] → [].",
                 "List<Integer> positives(List<Integer> nums)", "positives", List.of("List<Integer>"))
-                .starterCode(starter("import java.util.List;", "List<Integer> positives(List<Integer> nums)", "List.of()"))
+                .starterCode(starter("import java.util.List;", "List<Integer> positives(List<Integer> nums)",
+                    "List.of()"))
                 .solution(solution("import java.util.List;", """
                     public static List<Integer> positives(List<Integer> nums) {
                         return nums.stream()
@@ -659,8 +691,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stream-distinct-sort", "Stream: distinct и sorted",
-                "distinct убирает повторы, sorted упорядочивает. "
-                    + "Верните уникальные числа по убыванию.",
+                "Дан список целых чисел nums. Верните новый список уникальных значений, отсортированных "
+                    + "по убыванию (каждое значение встречается в результате один раз). "
+                    + "Примеры: [5, 3, 5, 1] → [5, 3, 1]; [7] → [7]; [] → [].",
                 "List<Integer> uniqueSortedDesc(List<Integer> nums)", "uniqueSortedDesc", List.of("List<Integer>"))
                 .starterCode(starter("import java.util.Comparator;\nimport java.util.List;",
                     "List<Integer> uniqueSortedDesc(List<Integer> nums)", "List.of()"))
@@ -679,9 +712,13 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stream-page", "Stream: постраничный вывод",
-                "Пагинация — это skip(page * size).limit(size) после сортировки. "
-                    + "Отсортируйте по убыванию и верните нужную страницу.",
-                "List<Integer> page(List<Integer> nums, int page, int size)", "page", List.of("List<Integer>", "int", "int"))
+                "Дан список целых чисел nums, номер страницы page (с 0) и размер страницы size. "
+                    + "Отсортируйте все числа по убыванию (дубликаты сохраняются) и верните элементы страницы "
+                    + "page: пропустите page * size первых элементов и возьмите до size следующих. "
+                    + "Если элементов не осталось — пустой список. Примеры: [5, 1, 3, 2], page 0, size 2 → "
+                    + "[5, 3]; [5, 1, 3, 2], page 1, size 2 → [2, 1]; [5, 1, 3, 2], page 5, size 2 → [].",
+                "List<Integer> page(List<Integer> nums, int page, int size)", "page",
+                List.of("List<Integer>", "int", "int"))
                 .starterCode(starter("import java.util.Comparator;\nimport java.util.List;",
                     "List<Integer> page(List<Integer> nums, int page, int size)", "List.of()"))
                 .solution(solution("import java.util.Comparator;\nimport java.util.List;", """
@@ -700,10 +737,13 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stream-flatmap", "Stream: flatMap",
-                "flatMap разворачивает коллекцию коллекций в один плоский поток. "
-                    + "Слейте список списков строк.",
+                "Дан список списков строк lists. Объедините все вложенные списки в один плоский список "
+                    + "строк, сохраняя исходный порядок элементов. Пустые списки и пустой внешний список "
+                    + "дают пустой результат. Примеры: [['a', 'b'], ['c'], ['d']] → ['a', 'b', 'c', 'd']; "
+                    + "[[], []] → []; [] → [].",
                 "List<String> flatten(List<List<String>> lists)", "flatten", List.of("List<List<String>>"))
-                .starterCode(starter("import java.util.List;", "List<String> flatten(List<List<String>> lists)", "List.of()"))
+                .starterCode(starter("import java.util.List;", "List<String> flatten(List<List<String>> lists)",
+                    "List.of()"))
                 .solution(solution("import java.util.List;", """
                     public static List<String> flatten(List<List<String>> lists) {
                         return lists.stream()
@@ -718,9 +758,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stream-join", "Stream: joining",
-                "Обрежьте пробелы, приведите строки к нижнему регистру, уберите пустые, "
-                    + "отсортируйте и склейте через запятую с пробелом. "
-                    + "Collectors.joining не добавляет разделитель в начало и конец.",
+                "Дан список строк words. Для каждой строки удалите пробелы по краям, приведите к нижнему "
+                    + "регистру и уберите пустые строки; оставшиеся строки отсортируйте по алфавиту "
+                    + "(дубликаты сохраняются) и склейте через запятую с пробелом ', ' без разделителя "
+                    + "в начале и конце. Если строк нет — верните ''. Примеры: ['Ivan', ' Anna ', '', 'boris'] → "
+                    + "'anna, boris, ivan'; [' Java '] → 'java'; [] → ''.",
                 "String join(List<String> words)", "join", List.of("List<String>"))
                 .starterCode(starter("import java.util.List;\nimport java.util.stream.Collectors;",
                     "String join(List<String> words)", "\"\""))
@@ -741,14 +783,17 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stream-group", "Stream: groupingBy и counting",
-                "Обрежьте пробелы, приведите слова к нижнему регистру и уберите пустые. "
-                    + "Затем сгруппируйте по слову и посчитайте количество в каждой группе. "
-                    + "TreeMap сортирует ключи по алфавиту, LinkedHashMap сохранил бы порядок появления. "
-                    + "Пробелы и регистр важно нормализовать до группировки.",
+                "Дан список строк words. Удалите пробелы по краям, приведите слова к нижнему регистру "
+                    + "и отбросьте пустые; затем посчитайте количество вхождений каждого слова и верните "
+                    + "Map, где ключ — слово (String), а значение — количество (Long), с ключами по алфавиту. "
+                    + "Для пустого списка — пустой Map. Примеры: ['Java', 'java', ' SQL '] → {java=2, sql=1}; "
+                    + "['a'] → {a=1}; [] → {}.",
                 "Map<String, Long> countWords(List<String> words)", "countWords", List.of("List<String>"))
-                .starterCode(starter("import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;",
+                .starterCode(starter("import java.util.List;\nimport java.util.Map;\n"
+                    + "import java.util.TreeMap;\nimport java.util.stream.Collectors;",
                     "Map<String, Long> countWords(List<String> words)", "Map.of()"))
-                .solution(solution("import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
+                .solution(solution("import java.util.List;\nimport java.util.Map;\n"
+                    + "import java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Long> countWords(List<String> words) {
                         return words.stream()
                             .map(String::trim)
@@ -768,8 +813,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stream-squares", "Stream: filter → mapToInt → sum",
-                "Числовые агрегации лучше делать на IntStream: mapToInt, затем sum. "
-                    + "Просуммируйте квадраты чётных чисел.",
+                "Дан список целых чисел nums. Найдите сумму квадратов всех чётных чисел "
+                    + "(отрицательные чётные тоже учитываются, ноль даёт 0). "
+                    + "Примеры: [1, 2, 3, 4] → 20 (4 + 16), [-2, 0, 5] → 4, [] → 0.",
                 "int sumEvenSquares(List<Integer> nums)", "sumEvenSquares", List.of("List<Integer>"))
                 .starterCode(starter("import java.util.List;", "int sumEvenSquares(List<Integer> nums)", "0"))
                 .solution(solution("import java.util.List;", """
@@ -790,8 +836,9 @@ final class PracticeTasks {
     private static List<TaskDef> mathAndDp() {
         return List.of(
             task("p-fib", "Динамика: числа Фибоначчи",
-                "Каждое следующее значение — сумма двух предыдущих. "
-                    + "Обойдитесь двумя переменными вместо массива.",
+                "Дано целое неотрицательное n. Верните n-е число Фибоначчи, где fib(0) = 0, fib(1) = 1, "
+                    + "а каждое следующее равно сумме двух предыдущих: 0, 1, 1, 2, 3, 5, 8, ... "
+                    + "Примеры: n = 0 → 0, n = 5 → 5, n = 10 → 55.",
                 "int fib(int n)", "fib", List.of("int"))
                 .starterCode(starter("", "int fib(int n)", "0"))
                 .solution(solution("", """
@@ -816,8 +863,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-kadane", "Динамика: алгоритм Кадане",
-                "current — лучшая сумма отрезка, заканчивающегося здесь. "
-                    + "На каждом шаге выбирайте: продолжить или начать заново.",
+                "Дан непустой массив целых чисел nums (числа могут быть отрицательными). Верните "
+                    + "максимальную сумму непрерывного подмассива, который содержит хотя бы один элемент. "
+                    + "Примеры: [-2, 1, -3, 4, -1, 2, 1, -5, 4] → 6 (подмассив [4, -1, 2, 1]); "
+                    + "[1] → 1; [-3, -1, -2] → -1.",
                 "int maxSubarray(int[] nums)", "maxSubarray", List.of("int[]"))
                 .starterCode(starter("", "int maxSubarray(int[] nums)", "0"))
                 .solution(solution("", """
@@ -838,8 +887,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-digits-squares", "Извлечение цифр числа",
-                "Последняя цифра — n % 10, остаток числа — n / 10. "
-                    + "Просуммируйте квадраты цифр.",
+                "Дано целое неотрицательное число n. Представьте его в десятичной записи и верните "
+                    + "сумму квадратов всех его цифр; для n = 0 сумма равна 0. "
+                    + "Примеры: 19 → 82 (1 + 81), 123 → 14 (1 + 4 + 9), 0 → 0.",
                 "int sumSquareDigits(int n)", "sumSquareDigits", List.of("int"))
                 .starterCode(starter("", "int sumSquareDigits(int n)", "0"))
                 .solution(solution("", """
@@ -860,8 +910,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-xor", "XOR: найти одиночку",
-                "a ^ a = 0 и a ^ 0 = a. Если все числа парные, XOR всех элементов "
-                    + "оставит единственное непарное.",
+                "Дан непустой массив целых чисел nums, в котором каждое число встречается дважды, "
+                    + "кроме одного числа, встречающегося один раз. Верните это единственное число. "
+                    + "Примеры: [2, 2, 1] → 1, [4, 1, 2, 1, 2] → 4, [7] → 7.",
                 "int singleNumber(int[] nums)", "singleNumber", List.of("int[]"))
                 .starterCode(starter("", "int singleNumber(int[] nums)", "0"))
                 .solution(solution("", """
@@ -880,8 +931,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-arithmetic-sum", "Сумма арифметической прогрессии",
-                "Сумма 0..n равна n * (n + 1) / 2. "
-                    + "Верните эту сумму без цикла.",
+                "Дано неотрицательное целое n. Верните сумму всех целых чисел от 0 до n включительно "
+                    + "(0 + 1 + ... + n). Примеры: n = 3 → 6, n = 1 → 1, n = 10 → 55.",
                 "int sumTo(int n)", "sumTo", List.of("int"))
                 .starterCode(starter("", "int sumTo(int n)", "0"))
                 .solution(solution("", """
@@ -896,8 +947,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-prefix-suffix", "Префиксные и суффиксные произведения",
-                "Первый проход копит произведение слева, второй домножает на произведение справа. "
-                    + "Верните произведения всех элементов, кроме текущего.",
+                "Дан массив целых чисел nums (элементы могут быть отрицательными и нулевыми). "
+                    + "Верните новый массив той же длины, где result[i] — произведение всех элементов nums, "
+                    + "кроме nums[i]; для массива из одного элемента произведение пустого набора равно 1. "
+                    + "Примеры: [1, 2, 3, 4] → [24, 12, 8, 6]; [-1, 1, 0, 3] → [0, 0, -3, 0]; [2, 3] → [3, 2].",
                 "int[] productExceptSelf(int[] nums)", "productExceptSelf", List.of("int[]"))
                 .starterCode(starter("", "int[] productExceptSelf(int[] nums)", "new int[0]"))
                 .solution(solution("", """
@@ -923,8 +976,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stock", "Один проход с минимумом",
-                "Для каждого дня храните минимальную цену до него и считайте прибыль. "
-                    + "Верните лучшую прибыль или 0.",
+                "Дан массив целых prices, где prices[i] — цена акции в день i. Можно купить акцию "
+                    + "в один день и продать её в любой следующий день (не в тот же). Верните максимальную "
+                    + "возможную прибыль или 0, если прибыли нет; для пустого массива или одного дня — 0. "
+                    + "Примеры: [7, 1, 5, 3, 6, 4] → 5 (купить за 1, продать за 6); "
+                    + "[7, 6, 4, 3, 1] → 0; [5] → 0.",
                 "int maxProfit(int[] prices)", "maxProfit", List.of("int[]"))
                 .starterCode(starter("", "int maxProfit(int[] prices)", "0"))
                 .solution(solution("", """
@@ -948,8 +1004,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-merge", "Слияние двух отсортированных массивов",
-                "Держите по указателю на каждый массив и берите меньший фронт. "
-                    + "Остаток допишите без сравнений.",
+                "Даны два массива целых a и b, каждый отсортирован по возрастанию (могут быть пустыми). "
+                    + "Верните новый отсортированный по возрастанию массив со всеми элементами обоих массивов; "
+                    + "дубликаты сохраняются. Примеры: [1, 3] и [2, 4] → [1, 2, 3, 4]; [] и [1, 2] → [1, 2]; "
+                    + "[] и [] → [].",
                 "int[] mergeSorted(int[] a, int[] b)", "mergeSorted", List.of("int[]", "int[]"))
                 .starterCode(starter("", "int[] mergeSorted(int[] a, int[] b)", "new int[0]"))
                 .solution(solution("", """
@@ -981,8 +1039,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-rotate", "Циклический сдвиг по модулю",
-                "Новый индекс элемента — (i + k) % n. Сначала нормализуйте k. "
-                    + "Верните сдвинутый массив.",
+                "Дан массив целых nums и целое k. Сдвиньте массив вправо на k позиций: элемент с индексом i "
+                    + "переходит на (i + k) % nums.length, при k больше длины берётся остаток, отрицательный k "
+                    + "сдвигает влево. Верните новый массив той же длины; пустой массив → пустой. "
+                    + "Примеры: [1, 2, 3, 4, 5, 6, 7], k = 3 → [5, 6, 7, 1, 2, 3, 4]; [1], k = 5 → [1]; [] → [].",
                 "int[] rotate(int[] nums, int k)", "rotate", List.of("int[]", "int"))
                 .starterCode(starter("", "int[] rotate(int[] nums, int k)", "new int[0]"))
                 .solution(solution("", """
@@ -1006,8 +1066,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-sqrt", "Бинарный поиск по ответу",
-                "Ищите максимальный mid, для которого mid * mid <= x. "
-                    + "Используйте long, чтобы избежать переполнения.",
+                "Дано целое неотрицательное число x. Верните целую часть квадратного корня из x — "
+                    + "наибольшее целое r, для которого r * r <= x. "
+                    + "Примеры: x = 4 → 2, x = 8 → 2, x = 2147395599 → 46339.",
                 "int mySqrt(int x)", "mySqrt", List.of("int"))
                 .starterCode(starter("", "int mySqrt(int x)", "0"))
                 .solution(solution("", """
@@ -1037,8 +1098,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-majority", "Голосование Бойера-Мура",
-                "Кандидат и счётчик: совпал — плюс, не совпал — минус, при нуле меняем кандидата. "
-                    + "Элемент большинства переживёт все пары.",
+                "Дан непустой массив целых nums. Гарантируется, что в нём есть элемент большинства — "
+                    + "значение, встречающееся строго больше половины длины массива. Верните это значение. "
+                    + "Примеры: [3, 2, 3] → 3, [2, 2, 1, 1, 1, 2, 2] → 2, [1] → 1.",
                 "int majority(int[] nums)", "majority", List.of("int[]"))
                 .starterCode(starter("", "int majority(int[] nums)", "0"))
                 .solution(solution("", """
@@ -1061,8 +1123,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-pascal-row", "Строка треугольника Паскаля",
-                "Края равны 1, внутренний элемент — сумма двух над ним. "
-                    + "Постройте строку с номером row (нумерация с 0).",
+                "Дано целое неотрицательное row — номер строки треугольника Паскаля (нумерация с 0). "
+                    + "Верните список чисел этой строки: края равны 1, каждое внутреннее число — сумма двух "
+                    + "чисел над ним. Примеры: row = 0 → [1]; row = 3 → [1, 3, 3, 1]; "
+                    + "row = 4 → [1, 4, 6, 4, 1].",
                 "List<Integer> pascalRow(int row)", "pascalRow", List.of("int"))
                 .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
                     "List<Integer> pascalRow(int row)", "List.of()"))
@@ -1092,8 +1156,10 @@ final class PracticeTasks {
     private static List<TaskDef> extras() {
         return List.of(
             task("p-reverse-number", "Сборка числа из цифр",
-                "Извлекайте цифру через % 10 и собирайте новое число: result = result * 10 + digit. "
-                    + "Верните перевёрнутое число.",
+                "Дано целое число x (может быть отрицательным и заканчиваться нулями). Верните число "
+                    + "с цифрами в обратном порядке; знак сохраняется, ведущие нули после разворота "
+                    + "отбрасываются. Перевёрнутая запись помещается в int, поэтому переполнение "
+                    + "обрабатывать не нужно. Примеры: 123 → 321, -123 → -321, 1200 → 21, 0 → 0.",
                 "int reverseNumber(int x)", "reverseNumber", List.of("int"))
                 .starterCode(starter("", "int reverseNumber(int x)", "0"))
                 .solution(solution("", """
@@ -1113,7 +1179,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-palindrome-number", "Палиндром через разворот",
-                "Отрицательные числа палиндромами не бывают. Сравните число с его разворотом.",
+                "Дано целое число x. Верните true, если его десятичная запись читается одинаково слева "
+                    + "направо и справа налево; отрицательные числа палиндромами не считаются. "
+                    + "Примеры: 121 → true, -121 → false, 10 → false, 0 → true.",
                 "boolean isPalindromeNumber(int x)", "isPalindromeNumber", List.of("int"))
                 .starterCode(starter("", "boolean isPalindromeNumber(int x)", "false"))
                 .solution(solution("", """
@@ -1137,8 +1205,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-roman", "Римские числа",
-                "Если текущий символ меньше следующего, он вычитается. "
-                    + "Во всех остальных случаях значение прибавляется.",
+                "Дана строка s — корректная запись числа римскими цифрами заглавными латинскими буквами "
+                    + "(I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000; вычитание меньшего символа "
+                    + "перед большим, например IV = 4, IX = 9). Верните целое значение числа. "
+                    + "Примеры: 'IV' → 4, 'MCMXCIV' → 1994, 'LVIII' → 58.",
                 "int romanToInt(String s)", "romanToInt", List.of("String"))
                 .starterCode(starter("", "int romanToInt(String s)", "0"))
                 .solution(solution("", """
@@ -1170,8 +1240,9 @@ final class PracticeTasks {
                 .build(),
 
             task("p-longest-substring", "Скользящее окно без повторов",
-                "Окно расширяется вправо и сжимается слева при повторе. "
-                    + "last[c] хранит последнюю позицию символа.",
+                "Дана строка s из ASCII-символов (коды меньше 128), возможно, пустая. Верните длину самой "
+                    + "длинной непрерывной подстроки, в которой все символы различны; для пустой строки "
+                    + "верните 0. Примеры: 'abcabcbb' → 3 ('abc'), 'bbbbb' → 1, 'pwwkew' → 3 ('wke').",
                 "int longestUnique(String s)", "longestUnique", List.of("String"))
                 .starterCode(starter("", "int longestUnique(String s)", "0"))
                 .solution(solution("", """
@@ -1198,8 +1269,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-generate-parentheses", "Backtracking со скобками",
-                "Добавляйте открывающую, пока open < n, и закрывающую, пока close < open. "
-                    + "Так невалидные ветки не появляются.",
+                "Дано целое n (n >= 1) — число пар скобок. Верните все строки из n пар '(' и ')', в которых "
+                    + "скобки расставлены корректно (каждая открывающая закрыта в правильном порядке). "
+                    + "Порядок строк в результате — лексикографический (символ '(' раньше ')'). "
+                    + "Примеры: n = 1 → [()]; n = 2 → [(()), ()()]; "
+                    + "n = 3 → [((())), (()()), (())(), ()(()), ()()()].",
                 "List<String> generateParenthesis(int n)", "generateParenthesis", List.of("int"))
                 .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
                     "List<String> generateParenthesis(int n)", "List.of()"))
@@ -1231,11 +1305,19 @@ final class PracticeTasks {
                 .build(),
 
             task("p-group-anagrams", "Группировка анаграмм",
-                "Отсортированные буквы — канонический ключ. Сложите слова в Map по этому ключу.",
+                "Дан массив строк words из строчных латинских букв. Сгруппируйте слова, являющиеся "
+                    + "анаграммами друг друга (состоящие из одних и тех же букв). Верните список групп: "
+                    + "слова внутри каждой группы отсортируйте по алфавиту, сами группы расположите "
+                    + "по первому слову группы по алфавиту. Для пустого массива верните пустой список. "
+                    + "Примеры: ['eat', 'tea', 'tan', 'ate', 'nat', 'bat'] → "
+                    + "[[ate, eat, tea], [bat], [nat, tan]]; ['a'] → [[a]]; [] → [].",
                 "List<List<String>> groupAnagrams(String[] words)", "groupAnagrams", List.of("String[]"))
-                .starterCode(starter("import java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;",
+                .starterCode(starter("import java.util.ArrayList;\nimport java.util.Arrays;\n"
+                    + "import java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;",
                     "List<List<String>> groupAnagrams(String[] words)", "List.of()"))
-                .solution(solution("import java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Collections;\nimport java.util.Comparator;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;", """
+                .solution(solution("import java.util.ArrayList;\nimport java.util.Arrays;\n"
+                    + "import java.util.Collections;\nimport java.util.Comparator;\n"
+                    + "import java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;", """
                     public static List<List<String>> groupAnagrams(String[] words) {
                         Map<String, List<String>> groups = new HashMap<>();
                         for (String word : words) {
@@ -1260,8 +1342,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-plus-one", "Прибавление единицы с переносом",
-                "Идите с конца: цифра меньше 9 увеличивается сразу. "
-                    + "Все девятки становятся нулями, и появляется новый разряд.",
+                "Дан непустой массив цифр digits, задающий неотрицательное целое число в десятичной "
+                    + "записи: старшая цифра первая, каждая цифра от 0 до 9. Верните массив цифр числа, "
+                    + "увеличенного на 1 (с учётом переноса разряда, при необходимости длина растёт); "
+                    + "входной массив можно изменять и вернуть его же. "
+                    + "Примеры: [1, 2, 3] → [1, 2, 4]; [9, 9] → [1, 0, 0]; [0] → [1].",
                 "int[] plusOne(int[] digits)", "plusOne", List.of("int[]"))
                 .starterCode(starter("", "int[] plusOne(int[] digits)", "new int[0]"))
                 .solution(solution("", """
@@ -1285,8 +1370,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-stable-partition", "Стабильное разбиение на группы",
-                "Два прохода: первый пишет одну группу, второй — другую. "
-                    + "Порядок внутри каждой группы сохраняется.",
+                "Дан массив целых чисел nums (числа могут быть отрицательными; ноль считается чётным). "
+                    + "Верните новый массив: сначала все нечётные числа в том же порядке, что и во входе, "
+                    + "затем все чётные в том же порядке. Для пустого массива верните пустой массив. "
+                    + "Примеры: [1, 2, 3, 4] → [1, 3, 2, 4]; [1, 2, 3, 4, 5, 6] → [1, 3, 5, 2, 4, 6]; "
+                    + "[2, 4] → [2, 4]; [] → [].",
                 "int[] oddsThenEvens(int[] nums)", "oddsThenEvens", List.of("int[]"))
                 .starterCode(starter("", "int[] oddsThenEvens(int[] nums)", "new int[0]"))
                 .solution(solution("", """
@@ -1309,12 +1397,16 @@ final class PracticeTasks {
                 .tests(List.of(
                     test("1..6", "[1, 3, 5, 2, 4, 6]", "[1, 2, 3, 4, 5, 6]"),
                     test("все чётные", "[2, 4]", "[2, 4]"),
+                    test("отрицательные", "[-3, 1, -2, 0, 2]", "[-3, -2, 0, 1, 2]"),
                     test("пусто", "[]", "[]")))
                 .build(),
 
             task("p-second-largest", "Второй максимум за один проход",
-                "Храните два лучших значения. Новый максимум сдвигает старый на второе место. "
-                    + "Дубликаты максимума не считаются вторым значением.",
+                "Дан массив целых nums (может быть null). Верните второе по величине уникальное значение: "
+                    + "наибольшее число, строго меньшее максимума; дубликаты максимума вторым значением "
+                    + "не считаются. Если второго уникального значения нет (null, меньше двух элементов, "
+                    + "все значения равны) — верните -1. Примеры: [10, 44, 66, 1] → 44; [5, 5, 3] → 3; "
+                    + "[7, 7, 7] → -1; [0, -2147483648] → -2147483648.",
                 "int secondLargest(int[] nums)", "secondLargest", List.of("int[]"))
                 .starterCode(starter("", "int secondLargest(int[] nums)", "-1"))
                 .solution(solution("", """
@@ -1322,8 +1414,8 @@ final class PracticeTasks {
                         if (nums == null || nums.length < 2) {
                             return -1;
                         }
-                        int big = Integer.MIN_VALUE;
-                        int second = Integer.MIN_VALUE;
+                        long big = Long.MIN_VALUE;
+                        long second = Long.MIN_VALUE;
                         for (int num : nums) {
                             if (num > big) {
                                 second = big;
@@ -1332,18 +1424,20 @@ final class PracticeTasks {
                                 second = num;
                             }
                         }
-                        return second == Integer.MIN_VALUE ? -1 : second;
+                        return second == Long.MIN_VALUE ? -1 : (int) second;
                     }
                     """))
                 .tests(List.of(
                     test("обычный", "44", "[10, 44, 66, 1]"),
                     test("дубли максимума", "3", "[5, 5, 3]"),
-                    test("все равны", "-1", "[7, 7, 7]")))
+                    test("все равны", "-1", "[7, 7, 7]"),
+                    test("MIN_VALUE", "-2147483648", "[0, -2147483648]")))
                 .build(),
 
             task("p-move-zeroes", "Нули в конец",
-                "Указатель записи заполняет ненулевые элементы, а хвост нового массива "
-                    + "остаётся нулевым.",
+                "Дан массив целых чисел nums. Верните новый массив той же длины, в котором сначала идут "
+                    + "все ненулевые элементы в исходном порядке, а в конце — все нули. "
+                    + "Примеры: [0, 1, 0, 3, 12] → [1, 3, 12, 0, 0]; [1, 2] → [1, 2]; [0, 0] → [0, 0].",
                 "int[] moveZeroes(int[] nums)", "moveZeroes", List.of("int[]"))
                 .starterCode(starter("", "int[] moveZeroes(int[] nums)", "new int[0]"))
                 .solution(solution("", """
@@ -1365,8 +1459,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-diameter", "Дерево: диаметр через глобальный best",
-                "Функция возвращает высоту, а по пути обновляет best = left + right. "
-                    + "Так один проход находит самый длинный путь.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните диаметр дерева — число рёбер в самом длинном пути между двумя узлами "
+                    + "(путь не обязан проходить через корень). Для пустого дерева и одного узла верните 0. "
+                    + "Примеры: [1, 2, 3, 4, 5] → 3; [1, 2] → 1; [1] → 0.",
                 "int diameter(TreeNode root)", "diameter", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int diameter(TreeNode root)", "0"))
                 .solution(treeSolution("", """
@@ -1395,7 +1492,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-leaves", "Дерево: подсчёт листьев",
-                "Лист — узел без детей. Проверяйте оба ребёнка и складывайте количество.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Лист — узел без детей. Верните количество листьев; для пустого дерева верните 0. "
+                    + "Примеры: [1, 2, 3, 4, 5] → 3 (листья 4, 5, 3); [1] → 1; null → 0.",
                 "int countLeaves(TreeNode root)", "countLeaves", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int countLeaves(TreeNode root)", "0"))
                 .solution(treeSolution("", """
@@ -1416,8 +1516,10 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-count-even", "Дерево: счётчик по условию",
-                "Вклад узла — 1 или 0, затем он складывается с результатами детей. "
-                    + "Посчитайте чётные значения.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните количество узлов с чётным значением (0 считается чётным). "
+                    + "Примеры: [10, 8, 4, null, 6] → 4; [1, 2, 3, 4, 5] → 2; null → 0.",
                 "int countEven(TreeNode root)", "countEven", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int countEven(TreeNode root)", "0"))
                 .solution(treeSolution("", """
@@ -1436,8 +1538,12 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-bst-range", "BST: проверка диапазона",
-                "Каждому узлу передаётся допустимый диапазон (min, max). "
-                    + "Влево диапазон сужается сверху, вправо — снизу.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните true, если дерево является корректным BST: для каждого узла все значения "
+                    + "в левом поддереве строго меньше него, а в правом — строго больше (дубликаты недопустимы). "
+                    + "Пустое дерево считается корректным. Примеры: [2, 1, 3] → true; "
+                    + "[5, 1, 4, null, null, 3, 6] → false; null → true.",
                 "boolean isValidBst(TreeNode root)", "isValidBst", List.of("TreeNode"))
                 .starterCode(treeStarter("", "boolean isValidBst(TreeNode root)", "false"))
                 .solution(treeSolution("", """
@@ -1463,8 +1569,12 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-path-sum", "Дерево: путь к сумме",
-                "Вычитайте значение узла из цели. На листе достаточно сравнить остаток. "
-                    + "Так не нужен отдельный накопитель.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null) и целое targetSum. Верните true, если "
+                    + "существует путь от корня до листа "
+                    + "(лист — узел без детей), сумма значений узлов которого равна targetSum, иначе false. "
+                    + "Примеры: [5, 4, 8, 11, null, 13, 4, 7, 2, null, null, null, 1], targetSum 22 → true; "
+                    + "[1, 2, 3], targetSum 5 → false; null, targetSum 0 → false.",
                 "boolean hasPathSum(TreeNode root, int targetSum)", "hasPathSum", List.of("TreeNode", "int"))
                 .starterCode(treeStarter("", "boolean hasPathSum(TreeNode root, int targetSum)", "false"))
                 .solution(treeSolution("", """
@@ -1489,8 +1599,10 @@ final class PracticeTasks {
     private static List<TaskDef> trees() {
         return List.of(
             task("p-tree-count", "Дерево: рекурсивный подсчёт",
-                "Каждый вызов возвращает 1 за текущий узел плюс результаты детей. "
-                    + "Посчитайте количество узлов.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните общее количество узлов дерева; для пустого дерева верните 0. "
+                    + "Примеры: [1, 2, 3] → 3, [1] → 1, null → 0.",
                 "int countNodes(TreeNode root)", "countNodes", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int countNodes(TreeNode root)", "0"))
                 .solution(treeSolution("", """
@@ -1508,8 +1620,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-height", "Дерево: высота через max",
-                "Высота — 1 плюс максимум из высот двух поддеревьев. "
-                    + "Пустое дерево имеет высоту 0.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните высоту дерева — количество узлов на самом длинном пути от корня до листа "
+                    + "(высота пустого дерева 0, одного узла — 1). "
+                    + "Примеры: [3, 9, 20, null, null, 15, 7] → 3; [1, null, 2] → 2; null → 0.",
                 "int height(TreeNode root)", "height", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int height(TreeNode root)", "0"))
                 .solution(treeSolution("", """
@@ -1527,8 +1642,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-all-positive", "Дерево: проверка всех узлов",
-                "Условие текущего узла соединяется с проверками детей через &&. "
-                    + "Пустое дерево считается подходящим.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните true, если значения всех узлов строго положительны (> 0); ноль и "
+                    + "отрицательные делают результат false. Пустое дерево считается подходящим (true). "
+                    + "Примеры: [5, 3, 8] → true; [5, -3, 8] → false; null → true.",
                 "boolean allPositive(TreeNode root)", "allPositive", List.of("TreeNode"))
                 .starterCode(treeStarter("", "boolean allPositive(TreeNode root)", "false"))
                 .solution(treeSolution("", """
@@ -1548,12 +1666,18 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-levels", "Дерево: BFS по уровням",
-                "Очередь хранит узлы уровня. Запомните size до цикла, "
-                    + "чтобы дети попали в следующий уровень.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните уровни дерева сверху вниз: список списков, где каждый внутренний список "
+                    + "содержит значения узлов одного уровня слева направо. Для пустого дерева верните пустой "
+                    + "список. Примеры: [3, 9, 20, null, null, 15, 7] → [[3], [9, 20], [15, 7]]; "
+                    + "[1] → [[1]]; null → [].",
                 "List<List<Integer>> levels(TreeNode root)", "levels", List.of("TreeNode"))
-                .starterCode(treeStarter("import java.util.ArrayList;\nimport java.util.LinkedList;\nimport java.util.List;\nimport java.util.Queue;",
+                .starterCode(treeStarter("import java.util.ArrayList;\nimport java.util.LinkedList;\n"
+                    + "import java.util.List;\nimport java.util.Queue;",
                     "List<List<Integer>> levels(TreeNode root)", "List.of()"))
-                .solution(treeSolution("import java.util.ArrayList;\nimport java.util.LinkedList;\nimport java.util.List;\nimport java.util.Queue;", """
+                .solution(treeSolution("import java.util.ArrayList;\nimport java.util.LinkedList;\n"
+                    + "import java.util.List;\nimport java.util.Queue;", """
                     public static List<List<Integer>> levels(TreeNode root) {
                         List<List<Integer>> result = new ArrayList<>();
                         if (root == null) {
@@ -1586,8 +1710,11 @@ final class PracticeTasks {
                 .build(),
 
             task("p-tree-inorder", "Дерево: in-order обход",
-                "Порядок in-order: левое поддерево, корень, правое. "
-                    + "Для BST он даёт возрастающий список.",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). "
+                    + "Верните список значений узлов при симметричном обходе (in-order): сначала левое "
+                    + "поддерево, затем корень, затем правое поддерево. Для пустого дерева верните пустой список. "
+                    + "Примеры: [5, 3, 8, 1] → [1, 3, 5, 8]; [1] → [1]; null → [].",
                 "List<Integer> inorder(TreeNode root)", "inorder", List.of("TreeNode"))
                 .starterCode(treeStarter("import java.util.ArrayList;\nimport java.util.List;",
                     "List<Integer> inorder(TreeNode root)", "List.of()"))
@@ -1609,6 +1736,341 @@ final class PracticeTasks {
                     """))
                 .tests(List.of(
                     test("BST", "[1, 3, 5, 8]", "[5, 3, 8, 1]"),
+                    test("один", "[1]", "[1]"),
+                    test("пусто", "[]", "null")))
+                .build());
+    }
+
+    private static List<TaskDef> extraSteps() {
+        return List.of(
+            task("p-gcd", "НОД через алгоритм Евклида",
+                "Даны два неотрицательных целых числа a и b. Верните их наибольший общий делитель по "
+                    + "алгоритму Евклида: пока b != 0, заменяйте пару на (b, a % b). НОД(0, b) = b, "
+                    + "НОД(a, 0) = a. Примеры: 48 и 18 → 6; 7 и 0 → 7; 17 и 13 → 1.",
+                "int gcd(int a, int b)", "gcd", List.of("int", "int"))
+                .starterCode(starter("", "int gcd(int a, int b)", "0"))
+                .solution(solution("", """
+                    public static int gcd(int a, int b) {
+                        while (b != 0) {
+                            int remainder = a % b;
+                            a = b;
+                            b = remainder;
+                        }
+                        return a;
+                    }
+                    """))
+                .tests(List.of(
+                    test("48 и 18", "6", "48", "18"),
+                    test("7 и 0", "7", "7", "0"),
+                    test("17 и 13", "1", "17", "13"),
+                    test("0 и 5", "5", "0", "5")))
+                .build(),
+
+            task("p-count-primes", "Решето Эратосфена",
+                "Дано целое n >= 0. Посчитайте количество простых чисел строго меньше n. Заведите "
+                    + "boolean[] isPrime длины n, заполненный true, вычеркните 0 и 1 и для каждого p до "
+                    + "корня из n вычёркивайте кратные p. Примеры: n = 10 → 4 (2, 3, 5, 7); n = 2 → 0; "
+                    + "n = 1 → 0; n = 30 → 10.",
+                "int countPrimes(int n)", "countPrimes", List.of("int"))
+                .starterCode(starter("", "int countPrimes(int n)", "0"))
+                .solution(solution("", """
+                    public static int countPrimes(int n) {
+                        if (n < 3) {
+                            return 0;
+                        }
+                        boolean[] composite = new boolean[n];
+                        int count = 0;
+                        for (int i = 2; i < n; i++) {
+                            if (!composite[i]) {
+                                count++;
+                                if ((long) i * i < n) {
+                                    for (int j = i * i; j < n; j += i) {
+                                        composite[j] = true;
+                                    }
+                                }
+                            }
+                        }
+                        return count;
+                    }
+                    """))
+                .tests(List.of(
+                    test("10", "4", "10"),
+                    test("2", "0", "2"),
+                    test("1", "0", "1"),
+                    test("30", "10", "30")))
+                .build(),
+
+            task("p-is-prime", "Проверка простого числа",
+                "Дано целое число n. Верните true, если n простое (делится только на 1 и на себя), "
+                    + "иначе false. Числа меньше 2 не простые; перебирайте делители d от 2 до d * d <= n "
+                    + "и при первом делении без остатка верните false. Примеры: 17 → true; 1 → false; "
+                    + "25 → false; 2 → true.",
+                "boolean isPrime(int n)", "isPrime", List.of("int"))
+                .starterCode(starter("", "boolean isPrime(int n)", "false"))
+                .solution(solution("", """
+                    public static boolean isPrime(int n) {
+                        if (n < 2) {
+                            return false;
+                        }
+                        for (int d = 2; (long) d * d <= n; d++) {
+                            if (n % d == 0) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                    """))
+                .tests(List.of(
+                    test("17", "true", "17"),
+                    test("1", "false", "1"),
+                    test("25", "false", "25"),
+                    test("2", "true", "2")))
+                .build(),
+
+            task("p-fizzbuzz", "FizzBuzz по порядку условий",
+                "Дано целое n >= 0. Верните список строк для чисел от 1 до n: для кратных и 3, и 5 — "
+                    + "\"FizzBuzz\", для кратных только 3 — \"Fizz\", только 5 — \"Buzz\", для остальных — "
+                    + "само число строкой. Для n <= 0 верните пустой список. Примеры: n = 3 → "
+                    + "[1, 2, Fizz]; n = 5 → [1, 2, Fizz, 4, Buzz].",
+                "List<String> fizzBuzz(int n)", "fizzBuzz", List.of("int"))
+                .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
+                    "List<String> fizzBuzz(int n)", "List.of()"))
+                .solution(solution("import java.util.ArrayList;\nimport java.util.List;", """
+                    public static List<String> fizzBuzz(int n) {
+                        List<String> result = new ArrayList<>();
+                        for (int i = 1; i <= n; i++) {
+                            if (i % 15 == 0) {
+                                result.add("FizzBuzz");
+                            } else if (i % 3 == 0) {
+                                result.add("Fizz");
+                            } else if (i % 5 == 0) {
+                                result.add("Buzz");
+                            } else {
+                                result.add(String.valueOf(i));
+                            }
+                        }
+                        return result;
+                    }
+                    """))
+                .tests(List.of(
+                    test("3", "[1, 2, Fizz]", "3"),
+                    test("5", "[1, 2, Fizz, 4, Buzz]", "5"),
+                    test("15", "[1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz, Buzz, 11, Fizz, 13, 14, FizzBuzz]",
+                        "15"),
+                    test("ноль", "[]", "0")))
+                .build(),
+
+            task("p-stream-find-first", "Stream: findFirst",
+                "Дан список целых чисел nums. Верните первое чётное число в порядке списка как "
+                    + "Optional<Integer>, а если чётных нет — Optional.empty(). Используйте filter и "
+                    + "findFirst. Примеры: [3, 4, 5, 6] → 4; [1, 3] → пустой Optional; [] → пустой Optional.",
+                "Optional<Integer> firstEven(List<Integer> nums)", "firstEven", List.of("List<Integer>"))
+                .starterCode(starter("import java.util.List;\nimport java.util.Optional;",
+                    "Optional<Integer> firstEven(List<Integer> nums)", "Optional.empty()"))
+                .solution(solution("import java.util.List;\nimport java.util.Optional;", """
+                    public static Optional<Integer> firstEven(List<Integer> nums) {
+                        return nums.stream()
+                            .filter(num -> num % 2 == 0)
+                            .findFirst();
+                    }
+                    """))
+                .tests(List.of(
+                    test("есть чётное", "4", "[3, 4, 5, 6]"),
+                    test("нет", "null", "[1, 3]"),
+                    test("пусто", "null", "[]")))
+                .build(),
+
+            task("p-stream-entry-sort", "Stream: сортировка Map.Entry",
+                "Дана строка из слов, разделённых пробелами. Посчитайте частоту каждого слова (пустые "
+                    + "слова пропускайте) и верните слова по убыванию частоты, а при равной частоте — по "
+                    + "алфавиту. Используйте groupingBy(..., counting()), entrySet().stream() и "
+                    + "компаратор Map.Entry.comparingByValue().reversed().thenComparing(...). "
+                    + "Примеры: 'b a b c a' → [a, b, c]; 'x y y' → [y, x]; '' → [].",
+                "List<String> wordsByFrequency(String text)", "wordsByFrequency", List.of("String"))
+                .starterCode(starter(
+                    "import java.util.Arrays;\nimport java.util.List;\nimport java.util.Map;\n"
+                        + "import java.util.stream.Collectors;",
+                    "List<String> wordsByFrequency(String text)", "List.of()"))
+                .solution(solution(
+                    "import java.util.Arrays;\nimport java.util.List;\nimport java.util.Map;\n"
+                        + "import java.util.stream.Collectors;", """
+                    public static List<String> wordsByFrequency(String text) {
+                        if (text == null || text.isBlank()) {
+                            return List.of();
+                        }
+                        return Arrays.stream(text.trim().split("\\\\s+"))
+                            .collect(Collectors.groupingBy(word -> word, Collectors.counting()))
+                            .entrySet().stream()
+                            .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                                .thenComparing(Map.Entry.comparingByKey()))
+                            .map(Map.Entry::getKey)
+                            .toList();
+                    }
+                    """))
+                .tests(List.of(
+                    test("частоты", "[a, b, c]", "\"b a b c a\""),
+                    test("ничья", "[y, x]", "\"x y y\""),
+                    test("пусто", "[]", "\"\"")))
+                .build(),
+
+            task("p-happy-number", "Счастливое число через Set",
+                "Дано целое n > 0. Заменяйте число суммой квадратов его цифр, пока не получится 1 "
+                    + "(тогда верните true) или пока число не повторится (тогда false). Храните "
+                    + "посещённые значения в Set. Примеры: 19 → true (19 → 82 → 68 → 100 → 1); 2 → false; "
+                    + "1 → true; 7 → true.",
+                "boolean isHappy(int n)", "isHappy", List.of("int"))
+                .starterCode(starter("import java.util.HashSet;\nimport java.util.Set;",
+                    "boolean isHappy(int n)", "false"))
+                .solution(solution("import java.util.HashSet;\nimport java.util.Set;", """
+                    public static boolean isHappy(int n) {
+                        Set<Integer> seen = new HashSet<>();
+                        while (n != 1 && seen.add(n)) {
+                            n = sumOfSquares(n);
+                        }
+                        return n == 1;
+                    }
+
+                    private static int sumOfSquares(int n) {
+                        int sum = 0;
+                        while (n > 0) {
+                            int digit = n % 10;
+                            sum += digit * digit;
+                            n /= 10;
+                        }
+                        return sum;
+                    }
+                    """))
+                .tests(List.of(
+                    test("19", "true", "19"),
+                    test("2", "false", "2"),
+                    test("1", "true", "1"),
+                    test("7", "true", "7")))
+                .build(),
+
+            task("p-tree-min", "Дерево: минимум через рекурсию",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). Верните минимальное значение среди "
+                    + "узлов дерева; для пустого дерева верните 0. Учитывайте отрицательные значения и не "
+                    + "инициализируйте минимум нулём. Примеры: [5, -3, 8] → -3; [-7, -2, -9] → -9; null → 0.",
+                "int minValue(TreeNode root)", "minValue", List.of("TreeNode"))
+                .starterCode(treeStarter("", "int minValue(TreeNode root)", "0"))
+                .solution(treeSolution("", """
+                    public static int minValue(TreeNode root) {
+                        if (root == null) {
+                            return 0;
+                        }
+                        int min = root.val;
+                        if (root.left != null) {
+                            min = Math.min(min, minValue(root.left));
+                        }
+                        if (root.right != null) {
+                            min = Math.min(min, minValue(root.right));
+                        }
+                        return min;
+                    }
+                    """))
+                .tests(List.of(
+                    test("микс", "-3", "[5, -3, 8]"),
+                    test("отрицательные", "-9", "[-7, -2, -9]"),
+                    test("пусто", "0", "null")))
+                .build(),
+
+            task("p-tree-level-sum", "Дерево: сумма на уровне",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null) и номер уровня level (корень — "
+                    + "уровень 0). Просуммируйте значения узлов на этом уровне; если уровня нет, верните 0. "
+                    + "Примеры: [1, 2, 3, 4, 5], level 1 → 5; [1, 2, 3], level 0 → 1; null → 0.",
+                "int sumAtLevel(TreeNode root, int level)", "sumAtLevel", List.of("TreeNode", "int"))
+                .starterCode(treeStarter("", "int sumAtLevel(TreeNode root, int level)", "0"))
+                .solution(treeSolution("", """
+                    public static int sumAtLevel(TreeNode root, int level) {
+                        if (root == null) {
+                            return 0;
+                        }
+                        if (level == 0) {
+                            return root.val;
+                        }
+                        return sumAtLevel(root.left, level - 1) + sumAtLevel(root.right, level - 1);
+                    }
+                    """))
+                .tests(List.of(
+                    test("уровень 1", "5", "[1, 2, 3, 4, 5]", "1"),
+                    test("корень", "1", "[1, 2, 3]", "0"),
+                    test("уровень 2", "9", "[1, 2, 3, 4, 5]", "2"),
+                    test("нет уровня", "0", "[1]", "3"),
+                    test("пусто", "0", "null", "0")))
+                .build(),
+
+            task("p-tree-lca", "Дерево: наименьший общий предок",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел) и два значения p и q. Оба узла гарантированно есть в "
+                    + "дереве, значения уникальны. Верните значение наименьшего общего предка p и q. "
+                    + "Примеры: [3, 5, 1, 6, 2, 0, 8, null, null, 7, 4], p=5, q=1 → 3; p=5, q=4 → 5; "
+                    + "[1, 2], p=1, q=2 → 1.",
+                "int lowestCommonAncestor(TreeNode root, int p, int q)", "lowestCommonAncestor",
+                List.of("TreeNode", "int", "int"))
+                .starterCode(treeStarter("", "int lowestCommonAncestor(TreeNode root, int p, int q)", "0"))
+                .solution(treeSolution("", """
+                    public static int lowestCommonAncestor(TreeNode root, int p, int q) {
+                        return find(root, p, q).val;
+                    }
+
+                    private static TreeNode find(TreeNode node, int p, int q) {
+                        if (node == null || node.val == p || node.val == q) {
+                            return node;
+                        }
+                        TreeNode left = find(node.left, p, q);
+                        TreeNode right = find(node.right, p, q);
+                        if (left != null && right != null) {
+                            return node;
+                        }
+                        return left != null ? left : right;
+                    }
+                    """))
+                .tests(List.of(
+                    test("разные ветки", "3",
+                        "[3, 5, 1, 6, 2, 0, 8, null, null, 7, 4]", "5", "1"),
+                    test("один предок", "5",
+                        "[3, 5, 1, 6, 2, 0, 8, null, null, 7, 4]", "5", "4"),
+                    test("корень", "1", "[1, 2]", "1", "2")))
+                .build(),
+
+            task("p-tree-paths", "Дерево: пути от корня к листьям",
+                "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
+                    + "null — отсутствующий узел; root может быть null). Верните все пути от корня до "
+                    + "листьев в виде строк вида \"1->2->5\" в порядке слева направо; для пустого дерева "
+                    + "верните пустой список. Примеры: [1, 2, 3, null, 5] → [1->2->5, 1->3]; [1] → [1]; "
+                    + "null → [].",
+                "List<String> binaryTreePaths(TreeNode root)", "binaryTreePaths", List.of("TreeNode"))
+                .starterCode(treeStarter("import java.util.ArrayList;\nimport java.util.List;",
+                    "List<String> binaryTreePaths(TreeNode root)", "List.of()"))
+                .solution(treeSolution("import java.util.ArrayList;\nimport java.util.List;", """
+                    public static List<String> binaryTreePaths(TreeNode root) {
+                        List<String> result = new ArrayList<>();
+                        if (root != null) {
+                            collect(root, "", result);
+                        }
+                        return result;
+                    }
+
+                    private static void collect(TreeNode node, String path, List<String> result) {
+                        String current = path.isEmpty()
+                            ? String.valueOf(node.val)
+                            : path + "->" + node.val;
+                        if (node.left == null && node.right == null) {
+                            result.add(current);
+                            return;
+                        }
+                        if (node.left != null) {
+                            collect(node.left, current, result);
+                        }
+                        if (node.right != null) {
+                            collect(node.right, current, result);
+                        }
+                    }
+                    """))
+                .tests(List.of(
+                    test("классика", "[1->2->5, 1->3]", "[1, 2, 3, null, 5]"),
                     test("один", "[1]", "[1]"),
                     test("пусто", "[]", "null")))
                 .build());

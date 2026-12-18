@@ -11,12 +11,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/styles.css?v=36">
+    <link rel="stylesheet" href="/styles.css?v=44">
     <!-- Prism.js: подсветка сигнатуры метода -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
     <!-- Ace Editor -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/mode/java.min.js"></script>
@@ -330,6 +331,7 @@
                                     <div class="hint-level-title">
                                         <span>3 · Шаги решения</span>
                                         <small>план, по которому можно писать код</small>
+                                        <span id="taskStepsProgress" class="steps-progress" hidden></span>
                                     </div>
                                     <ol id="taskSteps" class="guide-steps"></ol>
                                     <div id="taskComplexity" class="guide-complexity"></div>
@@ -342,26 +344,6 @@
                                 <span class="solution-toggle-icon" aria-hidden="true">◇</span>
                                 <span id="showSolutionLabel">Показать разбор и эталон</span>
                             </button>
-                            <div class="solution-body" id="solutionBody" hidden>
-                                <div class="solution-head">
-                                    <span class="solution-title">Сравнение с эталоном</span>
-                                    <span id="solutionComplexity" class="technique-pill"></span>
-                                </div>
-                                <div class="solution-alternative">
-                                    <div class="solution-subtitle">Альтернативный подход</div>
-                                    <p id="solutionAlternativeText"></p>
-                                </div>
-                                <div class="solution-compare">
-                                    <div class="solution-column">
-                                        <div class="solution-column-title">Ваше решение</div>
-                                        <pre><code id="userSolutionCode"></code></pre>
-                                    </div>
-                                    <div class="solution-column">
-                                        <div class="solution-column-title">Эталонное решение</div>
-                                        <pre><code id="referenceSolutionCode"></code></pre>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
 
                         <div class="examples-block">
@@ -373,7 +355,17 @@
 
                 <section class="pane editor-pane">
                     <div class="pane-head editor-pane-head">
-                        <button id="backBtn" class="btn btn-back" type="button" title="Вернуться назад">← Каталог</button>
+                        <button id="backBtn" class="btn btn-back" type="button" title="Вернуться к задаче">← Каталог</button>
+                        <button id="prevStepBtn" class="btn btn-step-nav btn-step-prev" type="button" hidden>
+                            <span class="step-nav-arrow" aria-hidden="true">←</span>
+                            <span class="step-nav-label">К предыдущему шагу:</span>
+                            <span id="prevStepTitle" class="step-nav-title"></span>
+                        </button>
+                        <button id="nextStepBtn" class="btn btn-step-nav btn-step-next" type="button" hidden>
+                            <span class="step-nav-label">К следующему шагу:</span>
+                            <span id="nextStepTitle" class="step-nav-title"></span>
+                            <span class="step-nav-arrow" aria-hidden="true">→</span>
+                        </button>
                         <span class="file-tab"><span class="file-dot"></span><span id="fileTabName">Solution.java</span></span>
                         <span class="editor-meta">
                             <span id="draftState">новый файл</span>
@@ -399,9 +391,13 @@
                         <p>Нажмите «Запустить» или <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Код скомпилируется и выполнится на сервере в изолированной песочнице.</p>
                     </div>
                     <div id="nextTaskBar" class="next-task-bar" hidden>
-                        <button id="nextTaskBtn" class="btn btn-next" type="button">
+                        <button id="skipTaskBtn" class="btn btn-skip" type="button" hidden>
+                            <span>Пропустить задачу</span>
+                            <span class="skip-task-arrow" aria-hidden="true">→</span>
+                        </button>
+                        <button id="nextTaskBtn" class="btn btn-next" type="button" hidden>
                             <span class="next-task-copy">
-                                <small>Следующая задача</small>
+                                <small>К следующей задаче</small>
                                 <strong id="nextTaskTitle"></strong>
                             </span>
                             <span class="next-task-arrow" aria-hidden="true">→</span>
@@ -413,8 +409,43 @@
     </main>
 </div>
 
+<div id="solutionModal" class="solution-modal" hidden role="dialog" aria-modal="true"
+     aria-labelledby="solutionModalTitle">
+    <div class="solution-modal-backdrop" data-solution-close></div>
+    <div class="solution-modal-dialog" role="document">
+        <div class="solution-modal-head">
+            <div class="solution-modal-heading">
+                <div class="solution-modal-eyebrow">Разбор решения</div>
+                <h2 id="solutionModalTitle" class="solution-modal-title">Разбор и эталон</h2>
+                <div id="solutionModalTask" class="solution-modal-task"></div>
+            </div>
+            <div class="solution-modal-meta">
+                <span id="solutionComplexity" class="technique-pill"></span>
+                <button id="closeSolutionBtn" class="solution-modal-close" type="button"
+                        data-solution-close aria-label="Закрыть разбор" title="Закрыть разбор">×</button>
+            </div>
+        </div>
+        <div class="solution-modal-scroll">
+            <div class="solution-alternative">
+                <div class="solution-subtitle">Альтернативный подход</div>
+                <p id="solutionAlternativeText"></p>
+            </div>
+            <div class="solution-compare">
+                <div class="solution-column">
+                    <div class="solution-column-title">Ваше решение</div>
+                    <pre><code id="userSolutionCode"></code></pre>
+                </div>
+                <div class="solution-column">
+                    <div class="solution-column-title">Эталонное решение</div>
+                    <pre><code id="referenceSolutionCode"></code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="/app.js?v=37"></script>
+<script src="/app.js?v=45"></script>
 </body>
 </html>

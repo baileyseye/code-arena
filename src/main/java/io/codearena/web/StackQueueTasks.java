@@ -19,19 +19,25 @@ final class StackQueueTasks {
         return List.of(
             task("stack-next-greater", "Следующий больший элемент", "easy",
                 "int[] nextGreater(int[] nums)", "nextGreater", List.of("int[]"),
-                "Для каждого элемента верните ближайший больший справа. Если его нет — -1.")
+                "Для каждого элемента верните ближайший элемент правее, который строго больше него. "
+                    + "Если такого нет — -1; для null или пустого массива верните пустой массив.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int[] nextGreater(int[] nums)", "new int[0]"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
                     public static int[] nextGreater(int[] nums) {
+                        if (nums == null || nums.length == 0) {
+                            return new int[0];
+                        }
                         int[] result = new int[nums.length];
+                        for (int i = 0; i < result.length; i++) {
+                            result[i] = -1;
+                        }
                         Deque<Integer> stack = new ArrayDeque<>();
-                        for (int i = nums.length - 1; i >= 0; i--) {
-                            while (!stack.isEmpty() && stack.peek() <= nums[i]) {
-                                stack.pop();
+                        for (int i = 0; i < nums.length; i++) {
+                            while (!stack.isEmpty() && nums[stack.peek()] < nums[i]) {
+                                result[stack.pop()] = nums[i];
                             }
-                            result[i] = stack.isEmpty() ? -1 : stack.peek();
-                            stack.push(nums[i]);
+                            stack.push(i);
                         }
                         return result;
                     }
@@ -45,7 +51,8 @@ final class StackQueueTasks {
 
             task("stack-daily-temperatures", "Ждать более тёплый день", "easy",
                 "int[] dailyTemperatures(int[] temperatures)", "dailyTemperatures", List.of("int[]"),
-                "Для каждого дня верните, через сколько дней будет теплее. Если теплее не будет — 0.")
+                "Для каждого дня верните, через сколько дней будет температура строго выше текущей. "
+                    + "Если теплее не будет — 0; для пустого массива верните пустой массив.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int[] dailyTemperatures(int[] temperatures)", "new int[0]"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
@@ -70,7 +77,9 @@ final class StackQueueTasks {
 
             task("stack-eval-rpn", "Обратная польская запись", "easy",
                 "int evalRpn(String[] tokens)", "evalRpn", List.of("String[]"),
-                "Вычислите выражение в обратной польской записи. Поддерживаются +, -, *, /.")
+                "Вычислите корректное выражение в обратной польской записи (токены — целые числа и "
+                    + "операторы +, -, * и /). Деление целочисленное, как в Java (с округлением к нулю); "
+                    + "выражение всегда валидно и даёт один результат.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int evalRpn(String[] tokens)", "0"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
@@ -104,11 +113,15 @@ final class StackQueueTasks {
 
             task("stack-remove-adjacent-duplicates", "Удалить соседние дубликаты", "easy",
                 "String removeAdjacentDuplicates(String s)", "removeAdjacentDuplicates", List.of("String"),
-                "Удаляйте пары одинаковых соседних символов, пока это возможно.")
+                "Удаляйте пары одинаковых соседних символов, пока это возможно. "
+                    + "Например, \"abbaca\" превращается в \"ca\".")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "String removeAdjacentDuplicates(String s)", "\"\""))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
                     public static String removeAdjacentDuplicates(String s) {
+                        if (s == null || s.isEmpty()) {
+                            return "";
+                        }
                         Deque<Character> stack = new ArrayDeque<>();
                         for (char c : s.toCharArray()) {
                             if (!stack.isEmpty() && stack.peek() == c) {
@@ -133,8 +146,9 @@ final class StackQueueTasks {
 
             task("stack-baseball-game", "Бейсбол", "easy",
                 "int calPoints(String[] operations)", "calPoints", List.of("String[]"),
-                "Обработайте операции: число добавляет очко, C отменяет последнее, "
-                    + "D удваивает последнее, + добавляет сумму двух последних.")
+                "Обработайте корректную последовательность операций: целое число (в том числе "
+                    + "отрицательное) добавляет очко, C отменяет последнее очко, D удваивает последнее, "
+                    + "+ добавляет сумму двух последних. Верните сумму всех очков в стеке.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int calPoints(String[] operations)", "0"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
@@ -169,11 +183,14 @@ final class StackQueueTasks {
             task("stack-backspace-compare", "Сравнение с backspace", "easy",
                 "boolean backspaceCompare(String first, String second)", "backspaceCompare",
                 List.of("String", "String"),
-                "Символ # удаляет предыдущий символ. Проверьте, станут ли строки одинаковыми.")
+                "Символ # удаляет предыдущий символ (если он есть). "
+                    + "Проверьте, станут ли строки одинаковыми.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "boolean backspaceCompare(String first, String second)", "false"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
                     public static boolean backspaceCompare(String first, String second) {
+                        first = first == null ? "" : first;
+                        second = second == null ? "" : second;
                         return build(first).equals(build(second));
                     }
 
@@ -204,7 +221,8 @@ final class StackQueueTasks {
 
             task("stack-valid-extended", "Скобки четырёх видов", "easy",
                 "boolean isValidExtended(String s)", "isValidExtended", List.of("String"),
-                "Проверьте корректность скобок (), [], {}, <> с учётом вложенности.")
+                "Проверьте корректность скобок (), [], {}, <> с учётом вложенности; строка состоит "
+                    + "только из символов скобок, пустая строка считается корректной.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "boolean isValidExtended(String s)", "false"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
@@ -238,12 +256,13 @@ final class StackQueueTasks {
 
             task("queue-sliding-window-max", "Максимум в окне", "middle",
                 "int[] maxSlidingWindow(int[] nums, int k)", "maxSlidingWindow", List.of("int[]", "int"),
-                "Верните максимум в каждом окне длины k. Используйте монотонный Deque.")
+                "Верните максимум в каждом окне длины k, двигаясь слева направо. Используйте монотонный "
+                    + "Deque. Если массив пуст или k <= 0 либо k > nums.length, верните пустой массив.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int[] maxSlidingWindow(int[] nums, int k)", "new int[0]"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
                     public static int[] maxSlidingWindow(int[] nums, int k) {
-                        if (nums.length == 0 || k == 0) {
+                        if (nums.length == 0 || k <= 0 || k > nums.length) {
                             return new int[0];
                         }
                         int[] result = new int[nums.length - k + 1];
@@ -267,13 +286,17 @@ final class StackQueueTasks {
                 .tests(List.of(
                     test("классика", "[3, 3, 5, 5, 6, 7]", "[1, 3, -1, -3, 5, 3, 6, 7]", "3"),
                     test("окно 1", "[1, -1]", "[1, -1]", "1"),
-                    test("один элемент", "[1]", "[1]", "1")))
+                    test("один элемент", "[1]", "[1]", "1"),
+                    test("окно больше длины", "[]", "[1, 2]", "3"),
+                    test("нулевое окно", "[]", "[1, 2]", "0")))
                 .build(),
 
             task("stack-asteroid-collision", "Столкновение астероидов", "middle",
                 "int[] asteroidCollision(int[] asteroids)", "asteroidCollision", List.of("int[]"),
-                "Положительные астероиды летят вправо, отрицательные — влево. "
-                    + "При столкновении меньший исчезает, равные исчезают оба.")
+                "Астероиды ненулевые: положительные летят вправо, отрицательные — влево. При "
+                    + "столкновении меньший по модулю исчезает, равные исчезают оба; столкновения не "
+                    + "меняют взаимный порядок выживших. Верните оставшиеся астероиды в исходном порядке. "
+                    + "Например, [5, 10, -5] → [5, 10], [10, 2, -5] → [10].")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int[] asteroidCollision(int[] asteroids)", "new int[0]"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """
@@ -312,7 +335,8 @@ final class StackQueueTasks {
             task("stack-simplify-path", "Упростить Unix-путь", "middle",
                 "String simplifyPath(String path)", "simplifyPath", List.of("String"),
                 "Упростите путь: уберите ., обработайте .. и лишние слэши. "
-                    + "Результат должен начинаться с / и не заканчиваться им.")
+                    + ".. в корне игнорируется; результат должен начинаться с / и не заканчиваться им, "
+                    + "для корня верните \"/\".")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "String simplifyPath(String path)", "\"/\""))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """

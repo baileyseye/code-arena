@@ -93,8 +93,9 @@ final class TaskExpansion {
         return List.of(
             task("algo-two-sum-sorted", "Пара с заданной суммой", "Алгоритмы", "easy",
                 "int[] twoSumSorted(int[] nums, int target)", "twoSumSorted", List.of("int[]", "int"),
-                "Дан отсортированный по возрастанию массив. Верните индексы двух элементов, "
-                    + "дающих в сумме target, или [-1, -1]. Решите за один проход двумя указателями.")
+                "Дан отсортированный по возрастанию массив. Верните индексы двух элементов "
+                    + "в возрастающем порядке, дающих в сумме target, или [-1, -1]. Если подходящих "
+                    + "пар несколько, подойдёт любая. Решите за один проход двумя указателями.")
                 .starterCode(starter("", "int[] twoSumSorted(int[] nums, int target)", "new int[0]"))
                 .solution(solution("", """
                     public static int[] twoSumSorted(int[] nums, int target) {
@@ -172,7 +173,8 @@ final class TaskExpansion {
                     """))
                 .tests(List.of(
                     test("первые пять", "[1, 2, Fizz, 4, Buzz]", "5"),
-                    test("до пятнадцати", "[1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz, Buzz, 11, Fizz, 13, 14, FizzBuzz]", "15"),
+                    test("до пятнадцати",
+                        "[1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz, Buzz, 11, Fizz, 13, 14, FizzBuzz]", "15"),
                     test("один", "[1]", "1"),
                     test("три", "[1, 2, Fizz]", "3")))
                 .build(),
@@ -180,14 +182,14 @@ final class TaskExpansion {
             task("algo-sum-digits", "Сумма цифр", "Алгоритмы", "easy",
                 "int sumDigits(int n)", "sumDigits", List.of("int"),
                 "Верните сумму цифр целого числа. Знак не влияет на сумму. "
-                    + "Используйте % 10 и / 10 в цикле.")
+                    + "Используйте % 10 и / 10 в цикле; для Integer.MIN_VALUE берите модуль в long.")
                 .starterCode(starter("", "int sumDigits(int n)", "0"))
                 .solution(solution("", """
                     public static int sumDigits(int n) {
-                        int value = Math.abs(n);
+                        long value = Math.abs((long) n);
                         int sum = 0;
                         while (value > 0) {
-                            sum += value % 10;
+                            sum += (int) (value % 10);
                             value /= 10;
                         }
                         return sum;
@@ -197,7 +199,8 @@ final class TaskExpansion {
                     test("пять цифр", "15", "12345"),
                     test("отрицательное", "9", "-900"),
                     test("ноль", "0", "0"),
-                    test("одна цифра", "7", "7")))
+                    test("одна цифра", "7", "7"),
+                    test("MIN_VALUE", "47", "-2147483648")))
                 .build(),
 
             task("algo-gcd", "НОД двух чисел", "Алгоритмы", "easy",
@@ -224,7 +227,7 @@ final class TaskExpansion {
 
             task("algo-is-power-of-two", "Степень двойки", "Алгоритмы", "easy",
                 "boolean isPowerOfTwo(int n)", "isPowerOfTwo", List.of("int"),
-                "Верните true, если n — положительная степень двойки. "
+                "Верните true, если n — степень двойки (n > 0, включая 1 = 2^0). "
                     + "Проверьте побитовое условие n > 0 && (n & (n - 1)) == 0.")
                 .starterCode(starter("", "boolean isPowerOfTwo(int n)", "false"))
                 .solution(solution("", """
@@ -339,8 +342,9 @@ final class TaskExpansion {
 
             task("algo-union-sorted", "Объединение сортированных массивов", "Алгоритмы", "easy",
                 "int[] unionSorted(int[] first, int[] second)", "unionSorted", List.of("int[]", "int[]"),
-                "Слейте два отсортированных массива в один без повторов. "
-                    + "Используйте два указателя и добавляйте значение, только если оно отличается от последнего.")
+                "Слейте два отсортированных по возрастанию массива в один без повторов, по возрастанию. "
+                    + "Любой массив может быть пустым или содержать дубликаты. Используйте два указателя "
+                    + "и добавляйте значение, только если оно отличается от последнего.")
                 .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
                     "int[] unionSorted(int[] first, int[] second)", "new int[0]"))
                 .solution(solution("import java.util.ArrayList;\nimport java.util.List;", """
@@ -376,8 +380,10 @@ final class TaskExpansion {
             task("algo-intersect-sorted", "Пересечение сортированных массивов", "Алгоритмы", "easy",
                 "int[] intersectSorted(int[] first, int[] second)", "intersectSorted",
                 List.of("int[]", "int[]"),
-                "Верните общие элементы двух отсортированных массивов с учётом кратности. "
-                    + "Двигайте тот указатель, элемент которого меньше.")
+                "Верните общие элементы двух отсортированных по возрастанию массивов с учётом кратности "
+                    + "(каждое значение повторяется столько раз, сколько пар нашлось в обоих массивах), "
+                    + "в порядке возрастания. Массив может быть пустым; двигайте тот указатель, элемент "
+                    + "которого меньше.")
                 .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
                     "int[] intersectSorted(int[] first, int[] second)", "new int[0]"))
                 .solution(solution("import java.util.ArrayList;\nimport java.util.List;", """
@@ -413,6 +419,12 @@ final class TaskExpansion {
                 .starterCode(starter("", "boolean isSubsequence(String s, String t)", "false"))
                 .solution(solution("", """
                     public static boolean isSubsequence(String s, String t) {
+                        if (s == null || s.isEmpty()) {
+                            return true;
+                        }
+                        if (t == null) {
+                            return false;
+                        }
                         int i = 0;
                         for (int j = 0; j < t.length() && i < s.length(); j++) {
                             if (s.charAt(i) == t.charAt(j)) {
@@ -431,11 +443,14 @@ final class TaskExpansion {
 
             task("algo-max-consecutive-ones", "Максимум единиц подряд", "Алгоритмы", "easy",
                 "int findMaxConsecutiveOnes(int[] nums)", "findMaxConsecutiveOnes", List.of("int[]"),
-                "Найдите максимальную длину непрерывного отрезка из единиц. "
-                    + "Обнуляйте текущий счётчик при встрече нуля.")
+                "Найдите максимальную длину непрерывного отрезка из единиц в массиве из 0 и 1. "
+                    + "Обнуляйте текущий счётчик при встрече нуля; для пустого массива верните 0.")
                 .starterCode(starter("", "int findMaxConsecutiveOnes(int[] nums)", "0"))
                 .solution(solution("", """
                     public static int findMaxConsecutiveOnes(int[] nums) {
+                        if (nums == null || nums.length == 0) {
+                            return 0;
+                        }
                         int best = 0;
                         int current = 0;
                         for (int num : nums) {
@@ -484,8 +499,11 @@ final class TaskExpansion {
                 .starterCode(starter("", "int fib(int n)", "0"))
                 .solution(solution("", """
                     public static int fib(int n) {
-                        if (n < 2) {
-                            return n;
+                        if (n <= 0) {
+                            return 0;
+                        }
+                        if (n == 1) {
+                            return 1;
                         }
                         int previous = 0;
                         int current = 1;
@@ -623,10 +641,14 @@ final class TaskExpansion {
             task("algo-first-unique-char", "Первый уникальный символ", "Строки", "easy",
                 "int firstUniqChar(String s)", "firstUniqChar", List.of("String"),
                 "Верните индекс первого символа, который встречается в строке ровно один раз. "
-                    + "Если такого нет — верните -1. Посчитайте частоты в int[26].")
+                    + "Если такого нет — верните -1. Строка состоит из строчных латинских букв. "
+                    + "Посчитайте частоты в int[26].")
                 .starterCode(starter("", "int firstUniqChar(String s)", "-1"))
                 .solution(solution("", """
                     public static int firstUniqChar(String s) {
+                        if (s == null || s.isEmpty()) {
+                            return -1;
+                        }
                         int[] counts = new int[26];
                         for (int i = 0; i < s.length(); i++) {
                             counts[s.charAt(i) - 'a']++;
@@ -862,18 +884,22 @@ final class TaskExpansion {
             task("algo-contains-nearby-duplicate", "Близкие дубликаты", "Алгоритмы", "easy",
                 "boolean containsNearbyDuplicate(int[] nums, int k)", "containsNearbyDuplicate",
                 List.of("int[]", "int"),
-                "Верните true, если одинаковые числа встречаются на расстоянии не больше k индексов.")
+                "Верните true, если существуют индексы i и j с одинаковыми nums[i] == nums[j] и "
+                    + "|i - j| <= k (k >= 0). Пустой массив даёт false.")
                 .starterCode(starter("import java.util.HashSet;\nimport java.util.Set;",
                     "boolean containsNearbyDuplicate(int[] nums, int k)", "false"))
                 .solution(solution("import java.util.HashSet;\nimport java.util.Set;", """
                     public static boolean containsNearbyDuplicate(int[] nums, int k) {
+                        if (nums == null || k < 0) {
+                            return false;
+                        }
                         Set<Integer> window = new HashSet<>();
                         for (int i = 0; i < nums.length; i++) {
+                            if (i > k) {
+                                window.remove(nums[i - k - 1]);
+                            }
                             if (!window.add(nums[i])) {
                                 return true;
-                            }
-                            if (window.size() > k) {
-                                window.remove(nums[i - k]);
                             }
                         }
                         return false;
@@ -915,9 +941,13 @@ final class TaskExpansion {
                 .starterCode(starter("", "int[] replaceElements(int[] nums)", "new int[0]"))
                 .solution(solution("", """
                     public static int[] replaceElements(int[] nums) {
+                        if (nums.length == 0) {
+                            return new int[0];
+                        }
                         int[] result = new int[nums.length];
-                        int maxRight = -1;
-                        for (int i = nums.length - 1; i >= 0; i--) {
+                        result[nums.length - 1] = -1;
+                        int maxRight = nums[nums.length - 1];
+                        for (int i = nums.length - 2; i >= 0; i--) {
                             result[i] = maxRight;
                             maxRight = Math.max(maxRight, nums[i]);
                         }
@@ -927,6 +957,7 @@ final class TaskExpansion {
                 .tests(List.of(
                     test("обычный", "[18, 6, 6, 6, 1, -1]", "[17, 18, 5, 4, 6, 1]"),
                     test("один", "[-1]", "[5]"),
+                    test("отрицательные", "[-2, -1]", "[-5, -2]"),
                     test("пустой", "[]", "[]")))
                 .build(),
 
@@ -1005,6 +1036,9 @@ final class TaskExpansion {
                 .starterCode(starter("", "int sumPositives(int[] nums)", "0"))
                 .solution(solution("", """
                     public static int sumPositives(int[] nums) {
+                        if (nums == null) {
+                            return 0;
+                        }
                         int sum = 0;
                         for (int num : nums) {
                             if (num > 0) {
@@ -1026,6 +1060,9 @@ final class TaskExpansion {
                 .starterCode(starter("", "int firstNegativeIndex(int[] nums)", "-1"))
                 .solution(solution("", """
                     public static int firstNegativeIndex(int[] nums) {
+                        if (nums == null) {
+                            return -1;
+                        }
                         for (int i = 0; i < nums.length; i++) {
                             if (nums[i] < 0) {
                                 return i;
@@ -1042,7 +1079,8 @@ final class TaskExpansion {
 
             task("algo-min-index", "Индекс минимума", "Алгоритмы", "easy",
                 "int indexOfMin(int[] nums)", "indexOfMin", List.of("int[]"),
-                "Верните индекс минимального элемента. Для пустого массива верните -1.")
+                "Верните индекс минимального элемента; если минимумов несколько — самый первый "
+                    + "(наименьший индекс). Для пустого массива верните -1.")
                 .starterCode(starter("", "int indexOfMin(int[] nums)", "-1"))
                 .solution(solution("", """
                     public static int indexOfMin(int[] nums) {
@@ -1070,6 +1108,9 @@ final class TaskExpansion {
                 .starterCode(starter("", "int product(int[] nums)", "1"))
                 .solution(solution("", """
                     public static int product(int[] nums) {
+                        if (nums == null) {
+                            return 1;
+                        }
                         int result = 1;
                         for (int num : nums) {
                             result *= num;
@@ -1085,7 +1126,8 @@ final class TaskExpansion {
 
             task("algo-is-sorted", "Отсортирован ли массив", "Алгоритмы", "easy",
                 "boolean isSorted(int[] nums)", "isSorted", List.of("int[]"),
-                "Проверьте, что массив отсортирован по неубыванию.")
+                "Проверьте, что массив отсортирован по неубыванию. "
+                    + "Пустой массив считается отсортированным.")
                 .starterCode(starter("", "boolean isSorted(int[] nums)", "false"))
                 .solution(solution("", """
                     public static boolean isSorted(int[] nums) {
@@ -1109,7 +1151,7 @@ final class TaskExpansion {
                 .starterCode(starter("", "double averagePositive(int[] nums)", "0.0"))
                 .solution(solution("", """
                     public static double averagePositive(int[] nums) {
-                        int sum = 0;
+                        double sum = 0.0;
                         int count = 0;
                         for (int num : nums) {
                             if (num > 0) {
@@ -1117,7 +1159,7 @@ final class TaskExpansion {
                                 count++;
                             }
                         }
-                        return count == 0 ? 0.0 : (double) sum / count;
+                        return count == 0 ? 0.0 : sum / count;
                     }
                     """))
                 .tests(List.of(
@@ -1128,11 +1170,13 @@ final class TaskExpansion {
 
             task("algo-count-digits", "Количество цифр", "Алгоритмы", "easy",
                 "int countDigits(int n)", "countDigits", List.of("int"),
-                "Посчитайте количество цифр в числе. Для нуля верните 1.")
+                "Посчитайте количество цифр в числе: знак минус цифрой не считается, поэтому для "
+                    + "отрицательных считайте цифры модуля; для нуля верните 1. Вход — любое значение int, "
+                    + "включая Integer.MIN_VALUE.")
                 .starterCode(starter("", "int countDigits(int n)", "1"))
                 .solution(solution("", """
                     public static int countDigits(int n) {
-                        int value = Math.abs(n);
+                        long value = Math.abs((long) n);
                         if (value == 0) {
                             return 1;
                         }
@@ -1148,7 +1192,8 @@ final class TaskExpansion {
                     test("12345", "5", "12345"),
                     test("отрицательное", "3", "-100"),
                     test("ноль", "1", "0"),
-                    test("одна цифра", "1", "7")))
+                    test("одна цифра", "1", "7"),
+                    test("MIN_VALUE", "10", "-2147483648")))
                 .build(),
 
             task("algo-count-even", "Количество чётных", "Алгоритмы", "easy",
@@ -1176,10 +1221,14 @@ final class TaskExpansion {
                 "int evalPrefix(String expression)", "evalPrefix", List.of("String"),
                 "Строка задаёт арифметическое выражение в префиксной записи — линейное представление "
                     + "абстрактного синтаксического дерева. Токены разделены пробелами, операторы: +, -, *, /. "
-                    + "Вычислите выражение рекурсивным обходом этого неявного AST.")
+                    + "Вычислите выражение рекурсивным обходом этого неявного AST. Пустая строка даёт 0, "
+                    + "деление целочисленное.")
                 .starterCode(starter("", "int evalPrefix(String expression)", "0"))
                 .solution(solution("", """
                     public static int evalPrefix(String expression) {
+                        if (expression == null) {
+                            return 0;
+                        }
                         String trimmed = expression.trim();
                         if (trimmed.isEmpty()) {
                             return 0;
@@ -1326,6 +1375,9 @@ final class TaskExpansion {
                     "Optional<Integer> maxValue(List<Integer> numbers)", "Optional.empty()"))
                 .solution(solution("import java.util.List;\nimport java.util.Optional;", """
                     public static Optional<Integer> maxValue(List<Integer> numbers) {
+                        if (numbers == null) {
+                            return Optional.empty();
+                        }
                         return numbers.stream()
                             .max(Integer::compareTo);
                     }
@@ -1342,6 +1394,9 @@ final class TaskExpansion {
                     "Optional<Integer> minValue(List<Integer> numbers)", "Optional.empty()"))
                 .solution(solution("import java.util.List;\nimport java.util.Optional;", """
                     public static Optional<Integer> minValue(List<Integer> numbers) {
+                        if (numbers == null) {
+                            return Optional.empty();
+                        }
                         return numbers.stream()
                             .min(Integer::compareTo);
                     }
@@ -1359,6 +1414,9 @@ final class TaskExpansion {
                     "double averageValue(List<Integer> numbers)", "0.0"))
                 .solution(solution("import java.util.List;", """
                     public static double averageValue(List<Integer> numbers) {
+                        if (numbers == null) {
+                            return 0.0;
+                        }
                         return numbers.stream()
                             .mapToInt(Integer::intValue)
                             .average()
@@ -1394,6 +1452,9 @@ final class TaskExpansion {
                     "boolean hasNegative(List<Integer> numbers)", "false"))
                 .solution(solution("import java.util.List;", """
                     public static boolean hasNegative(List<Integer> numbers) {
+                        if (numbers == null) {
+                            return false;
+                        }
                         return numbers.stream()
                             .anyMatch(n -> n < 0);
                     }
@@ -1411,6 +1472,9 @@ final class TaskExpansion {
                     "boolean allPositiveStream(List<Integer> numbers)", "false"))
                 .solution(solution("import java.util.List;", """
                     public static boolean allPositiveStream(List<Integer> numbers) {
+                        if (numbers == null) {
+                            return false;
+                        }
                         return numbers.stream()
                             .allMatch(n -> n > 0);
                     }
@@ -1573,6 +1637,9 @@ final class TaskExpansion {
                 .solution(solution("import java.util.List;\nimport java.util.Map;\n"
                     + "import java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Long> countWords(List<String> words) {
+                        if (words == null) {
+                            return new TreeMap<>();
+                        }
                         return words.stream()
                             .collect(Collectors.groupingBy(
                                 word -> word,
@@ -1588,14 +1655,17 @@ final class TaskExpansion {
             task("stream-group-by-length", "Группировка по длине", "Стримы", "easy",
                 "Map<Integer, List<String>> groupByLength(List<String> words)", "groupByLength",
                 List.of("List<String>"),
-                "Сгруппируйте слова по длине. Ключи должны идти по возрастанию, "
-                    + "поэтому используйте TreeMap в groupingBy.")
+                "Сгруппируйте слова по длине в исходном порядке внутри групп. "
+                    + "Ключи должны идти по возрастанию, поэтому используйте TreeMap в groupingBy.")
                 .starterCode(starter("import java.util.List;\nimport java.util.Map;\n"
                     + "import java.util.TreeMap;\nimport java.util.stream.Collectors;",
                     "Map<Integer, List<String>> groupByLength(List<String> words)", "Map.of()"))
                 .solution(solution("import java.util.List;\nimport java.util.Map;\n"
                     + "import java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<Integer, List<String>> groupByLength(List<String> words) {
+                        if (words == null) {
+                            return new TreeMap<>();
+                        }
                         return words.stream()
                             .collect(Collectors.groupingBy(
                                 String::length,
@@ -1610,11 +1680,16 @@ final class TaskExpansion {
 
             task("stream-longest-word", "Самое длинное слово", "Стримы", "easy",
                 "Optional<String> longestWord(List<String> words)", "longestWord", List.of("List<String>"),
-                "Найдите самое длинное слово через max(Comparator.comparingInt(String::length)).")
+                "Найдите самое длинное слово через max(Comparator.comparingInt(String::length)). "
+                    + "Для пустого списка верните Optional.empty(); при равной длине — первое слово.")
                 .starterCode(starter("import java.util.Comparator;\nimport java.util.List;\nimport java.util.Optional;",
                     "Optional<String> longestWord(List<String> words)", "Optional.empty()"))
-                .solution(solution("import java.util.Comparator;\nimport java.util.List;\nimport java.util.Optional;", """
+                .solution(solution("import java.util.Comparator;\nimport java.util.List;\n"
+                    + "import java.util.Optional;", """
                     public static Optional<String> longestWord(List<String> words) {
+                        if (words == null) {
+                            return Optional.empty();
+                        }
                         return words.stream()
                             .max(Comparator.comparingInt(String::length));
                     }
@@ -1644,8 +1719,8 @@ final class TaskExpansion {
 
             task("stream-unique-tags", "Уникальные теги", "Стримы", "easy",
                 "List<String> uniqueTags(List<List<String>> lists)", "uniqueTags", List.of("List<List<String>>"),
-                "Соберите теги из списка списков: уберите пробелы, приведите к нижнему регистру, "
-                    + "уберите повторы и отсортируйте.")
+                "Соберите теги из списка списков: обрежьте пробелы по краям каждого тега (trim), "
+                    + "приведите к нижнему регистру, уберите повторы и отсортируйте по алфавиту.")
                 .starterCode(starter("import java.util.List;",
                     "List<String> uniqueTags(List<List<String>> lists)", "List.of()"))
                 .solution(solution("import java.util.List;", """
@@ -1686,7 +1761,8 @@ final class TaskExpansion {
                 "Map<Boolean, List<Integer>> partitionEven(List<Integer> numbers)", "partitionEven",
                 List.of("List<Integer>"),
                 "Разбейте числа на чётные (true) и нечётные (false) через partitioningBy. "
-                    + "Верните TreeMap, чтобы false шёл раньше true.")
+                    + "Верните TreeMap, чтобы false шёл раньше true. Пустая группа всё равно "
+                    + "остаётся ключом со списком [].")
                 .starterCode(starter("import java.util.List;\nimport java.util.Map;\n"
                     + "import java.util.TreeMap;\nimport java.util.stream.Collectors;",
                     "Map<Boolean, List<Integer>> partitionEven(List<Integer> numbers)", "Map.of()"))
@@ -1706,7 +1782,9 @@ final class TaskExpansion {
             task("stream-sum-by-parity", "Сумма по чётности", "Стримы", "easy",
                 "Map<String, Integer> sumByParity(List<Integer> numbers)", "sumByParity",
                 List.of("List<Integer>"),
-                "Сгруппируйте числа по ключам even и odd и просуммируйте каждую группу через summingInt.")
+                "Сгруппируйте числа по ключам even и odd и просуммируйте каждую группу через summingInt. "
+                    + "Верните TreeMap, чтобы ключи шли по алфавиту (even раньше odd). Если чисел какой-то "
+                    + "чётности нет, соответствующего ключа в результате нет.")
                 .starterCode(starter("import java.util.List;\nimport java.util.Map;\n"
                     + "import java.util.TreeMap;\nimport java.util.stream.Collectors;",
                     "Map<String, Integer> sumByParity(List<Integer> numbers)", "Map.of()"))
@@ -1773,6 +1851,9 @@ final class TaskExpansion {
                     "List<String> withoutNulls(List<String> values)", "List.of()"))
                 .solution(solution("import java.util.List;\nimport java.util.Objects;", """
                     public static List<String> withoutNulls(List<String> values) {
+                        if (values == null) {
+                            return List.of();
+                        }
                         return values.stream()
                             .filter(Objects::nonNull)
                             .toList();
@@ -1791,6 +1872,9 @@ final class TaskExpansion {
                     "double averageLength(List<String> words)", "0.0"))
                 .solution(solution("import java.util.List;", """
                     public static double averageLength(List<String> words) {
+                        if (words == null) {
+                            return 0.0;
+                        }
                         return words.stream()
                             .mapToInt(String::length)
                             .average()
@@ -1838,6 +1922,9 @@ final class TaskExpansion {
                     "List<Integer> flattenNumbers(List<List<Integer>> lists)", "List.of()"))
                 .solution(solution("import java.util.List;", """
                     public static List<Integer> flattenNumbers(List<List<Integer>> lists) {
+                        if (lists == null) {
+                            return List.of();
+                        }
                         return lists.stream()
                             .flatMap(List::stream)
                             .toList();
@@ -2025,11 +2112,12 @@ final class TaskExpansion {
 
             task("tree-max-leaf", "Максимальный лист", "Деревья", "easy",
                 "int maxLeaf(TreeNode root)", "maxLeaf", List.of("TreeNode"),
-                "Найдите максимальное значение среди листьев. Пустое дерево даёт 0.")
+                "Найдите максимальное значение среди листьев. Значение может быть отрицательным; "
+                    + "пустое дерево даёт 0.")
                 .starterCode(treeStarter("", "int maxLeaf(TreeNode root)", "0"))
                 .solution(treeSolution("", """
                     public static int maxLeaf(TreeNode root) {
-                        return maxLeafNode(root, 0);
+                        return root == null ? 0 : maxLeafNode(root, Integer.MIN_VALUE);
                     }
 
                     private static int maxLeafNode(TreeNode node, int best) {
@@ -2046,6 +2134,7 @@ final class TaskExpansion {
                     test("обычное", "5", "[1, 2, 3, 4, 5]"),
                     test("BST", "15", "[10, 5, 20, null, null, 15, 7]"),
                     test("один", "1", "[1]"),
+                    test("отрицательные", "-2", "[-5, -2, -9]"),
                     test("пусто", "0", "null")))
                 .build(),
 
@@ -2501,7 +2590,7 @@ final class TaskExpansion {
             task("tree-depth-of-value", "Глубина значения", "Деревья", "easy",
                 "int depthOfValue(TreeNode root, int target)", "depthOfValue", List.of("TreeNode", "int"),
                 "Верните глубину узла с значением target, где корень имеет глубину 0. "
-                    + "Если значения нет — верните -1.")
+                    + "Значения узлов уникальны. Если target нет — верните -1.")
                 .starterCode(treeStarter("", "int depthOfValue(TreeNode root, int target)", "-1"))
                 .solution(treeSolution("", """
                     public static int depthOfValue(TreeNode root, int target) {
@@ -2555,7 +2644,8 @@ final class TaskExpansion {
 
             task("tree-min-bst", "Минимум в BST", "Деревья", "easy",
                 "int minBst(TreeNode root)", "minBst", List.of("TreeNode"),
-                "В BST минимум находится в самом левом узле. Дойдите до него без полного обхода.")
+                "В BST минимум находится в самом левом узле. Дойдите до него без полного обхода. "
+                    + "Для пустого дерева верните 0.")
                 .starterCode(treeStarter("", "int minBst(TreeNode root)", "0"))
                 .solution(treeSolution("", """
                     public static int minBst(TreeNode root) {
@@ -2578,7 +2668,8 @@ final class TaskExpansion {
 
             task("tree-max-bst", "Максимум в BST", "Деревья", "easy",
                 "int maxBst(TreeNode root)", "maxBst", List.of("TreeNode"),
-                "В BST максимум находится в самом правом узле. Дойдите до него без полного обхода.")
+                "В BST максимум находится в самом правом узле. Дойдите до него без полного обхода. "
+                    + "Для пустого дерева верните 0.")
                 .starterCode(treeStarter("", "int maxBst(TreeNode root)", "0"))
                 .solution(treeSolution("", """
                     public static int maxBst(TreeNode root) {

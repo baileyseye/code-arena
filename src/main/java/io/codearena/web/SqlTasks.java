@@ -551,7 +551,8 @@ final class SqlTasks {
                 .build(),
 
             task("sql-avg-by-department", "Средняя по отделам", "middle",
-                "Посчитайте среднюю зарплату по отделам, округлённую до двух знаков: department и avg_salary.")
+                "Посчитайте средний оклад по отделам, округлённый до двух знаков: department и "
+                    + "avg_salary, по алфавиту отделов.")
                 .setupSql(EMPLOYEES)
                 .solution("""
                     SELECT department, ROUND(AVG(salary), 2) AS avg_salary
@@ -638,7 +639,8 @@ final class SqlTasks {
                 .build(),
 
             task("sql-having-total", "Клиенты с суммой больше 100", "middle",
-                "Верните имя клиента и сумму его заказов (total), оставив только суммы больше 100.")
+                "Верните имя клиента и сумму его заказов (total), оставив только суммы больше 100. "
+                    + "Сортируйте по имени.")
                 .setupSql(CUSTOMERS_AND_ORDERS)
                 .solution("""
                     SELECT c.name, SUM(o.amount) AS total
@@ -726,7 +728,8 @@ final class SqlTasks {
                 .build(),
 
             task("sql-second-salary", "Вторая зарплата", "middle",
-                "Верните вторую по величине зарплату в колонке second_salary.")
+                "Верните вторую по величине различную зарплату в колонке second_salary. "
+                    + "Если такой зарплаты нет, верните NULL.")
                 .setupSql(EMPLOYEES)
                 .solution("""
                     SELECT MAX(salary) AS second_salary
@@ -737,13 +740,15 @@ final class SqlTasks {
                 .build(),
 
             task("sql-max-order-customer", "Клиент с максимальным заказом", "middle",
-                "Верните имя клиента, сделавшего заказ с максимальной суммой.")
+                "Верните имя клиента, сделавшего заказ с максимальной суммой. Если максимальных заказов "
+                    + "несколько, верните имена всех таких клиентов без повторов, по алфавиту.")
                 .setupSql(CUSTOMERS_AND_ORDERS)
                 .solution("""
-                    SELECT c.name
+                    SELECT DISTINCT c.name
                     FROM customers c
                     JOIN orders o ON o.customer_id = c.id
-                    WHERE o.amount = (SELECT MAX(amount) FROM orders);
+                    WHERE o.amount = (SELECT MAX(amount) FROM orders)
+                    ORDER BY c.name;
                     """)
                 .tests(List.of(test("name=Olga")))
                 .build(),
@@ -878,8 +883,8 @@ final class SqlTasks {
                 .build(),
 
             task("sql-distinct-on", "Последний заказ клиента", "middle",
-                "Верните customer_id, id и created_at последнего заказа каждого клиента. "
-                    + "Сортируйте по customer_id.")
+                "Для каждого клиента верните customer_id, id и created_at его последнего по created_at "
+                    + "заказа. Сортируйте по customer_id; в тестовых данных даты заказов различны.")
                 .setupSql(CUSTOMERS_AND_ORDERS)
                 .solution("""
                     SELECT DISTINCT ON (customer_id) customer_id, id, created_at

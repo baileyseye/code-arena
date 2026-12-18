@@ -32,10 +32,17 @@ public class TaskRegistry {
                 task.setExplanation(guide.explanation());
                 task.setAlternative(guide.alternative());
                 task.setSteps(guide.steps());
-                task.setPracticeIds(TaskGuides.practiceIdsFor(task.getId()));
+                if (StepPracticeTasks.supports(task)) {
+                    task.setPracticeIds(StepPracticeTasks.practiceIdsFor(task));
+                } else {
+                    task.setPracticeIds(TaskGuides.practiceIdsFor(task.getId()));
+                }
             }
             byCategory.computeIfAbsent(task.getCategory(), k -> new ArrayList<>()).add(task);
             byId.put(task.getId(), task);
+        }
+        for (TaskDef practice : StepPracticeTasks.build(byId)) {
+            practiceById.put(practice.getId(), practice);
         }
         for (TaskDef practice : PracticeTasks.build()) {
             practiceById.put(practice.getId(), practice);
@@ -112,7 +119,7 @@ public class TaskRegistry {
                 .methodName("closestToTarget")
                 .paramTypes(List.of("int[]", "int"))
                 .description("Верните элемент массива, ближайший по модулю разницы к target. "
-                    + "Если массив пуст — верните 0.")
+                    + "Если ближайших несколько — верните первый. Если массив пуст — верните 0.")
                 .starterCode("""
                     public class Solution {
                         public static int closestToTarget(int[] nums, int target) {
@@ -128,9 +135,9 @@ public class TaskRegistry {
                                 return 0;
                             }
                             int best = nums[0];
-                            int bestDist = Math.abs(best - target);
+                            long bestDist = Math.abs((long) best - target);
                             for (int i = 1; i < nums.length; i++) {
-                                int dist = Math.abs(nums[i] - target);
+                                long dist = Math.abs((long) nums[i] - target);
                                 if (dist < bestDist) {
                                     bestDist = dist;
                                     best = nums[i];
@@ -156,7 +163,8 @@ public class TaskRegistry {
                 .methodName("reverse")
                 .paramTypes(List.of("int"))
                 .description("Переверните десятичную запись целого числа. Знак сохраняется, "
-                    + "ведущие нули отбрасываются.")
+                    + "ведущие нули отбрасываются. Перевёрнутая запись гарантированно помещается "
+                    + "в int, поэтому переполнение обрабатывать не нужно.")
                 .starterCode("""
                     public class Solution {
                         public static int reverse(int x) {
@@ -193,7 +201,7 @@ public class TaskRegistry {
                 .methodName("longestCommonPrefix")
                 .paramTypes(List.of("String[]"))
                 .description("Найдите наибольший общий префикс строк массива. Если общего префикса нет — "
-                    + "верните пустую строку.")
+                    + "верните пустую строку. Пустой массив даёт \"\", массив из одной строки — саму строку.")
                 .starterCode("""
                     public class Solution {
                         public static String longestCommonPrefix(String[] strs) {
@@ -236,7 +244,8 @@ public class TaskRegistry {
                 .methodName("isValid")
                 .paramTypes(List.of("String"))
                 .description("Проверьте, корректно ли раскрыты скобки в строке: '()', '[]', '{}'. "
-                    + "Порядок и вложенность должны соблюдаться.")
+                    + "Порядок и вложенность должны соблюдаться; строка состоит только из символов скобок, "
+                    + "пустая строка считается корректной.")
                 .starterCode("""
                     import java.util.Deque;
                     import java.util.ArrayDeque;
@@ -294,7 +303,8 @@ public class TaskRegistry {
                 .methodName("reorderEvenOdd")
                 .paramTypes(List.of("int[]"))
                 .description("Перестройте массив так, чтобы сначала шли все нечётные числа, "
-                    + "а затем все чётные, сохраняя относительный порядок внутри групп.")
+                    + "а затем все чётные, сохраняя относительный порядок внутри групп. Отрицательные "
+                    + "числа допустимы; пустой массив даёт пустой результат.")
                 .starterCode("""
                     public class Solution {
                         public static int[] reorderEvenOdd(int[] array) {
@@ -340,8 +350,8 @@ public class TaskRegistry {
                 .signature("int secondLargest(int[] nums)")
                 .methodName("secondLargest")
                 .paramTypes(List.of("int[]"))
-                .description("Верните второе по величине значение в массиве. Если его нет (длина < 2 или "
-                    + "все равны) — верните -1.")
+                .description("Верните второе по величине различное значение в массиве. Если его нет "
+                    + "(длина < 2 или все значения равны) — верните -1.")
                 .starterCode("""
                     public class Solution {
                         public static int secondLargest(int[] nums) {
@@ -356,8 +366,8 @@ public class TaskRegistry {
                             if (nums == null || nums.length < 2) {
                                 return -1;
                             }
-                            int big = Integer.MIN_VALUE;
-                            int second = Integer.MIN_VALUE;
+                            long big = Long.MIN_VALUE;
+                            long second = Long.MIN_VALUE;
                             for (int num : nums) {
                                 if (num > big) {
                                     second = big;
@@ -366,7 +376,7 @@ public class TaskRegistry {
                                     second = num;
                                 }
                             }
-                            return second == Integer.MIN_VALUE ? -1 : second;
+                            return second == Long.MIN_VALUE ? -1 : (int) second;
                         }
                     }
                     """)
@@ -374,7 +384,8 @@ public class TaskRegistry {
                     test("разные", "44", "[10, 15, 23, 11, 44, 13, 66, 1, 6, 17]"),
                     test("дубли максимума", "3", "[5, 5, 3]"),
                     test("все равны", "-1", "[7, 7, 7]"),
-                    test("короткий", "-1", "[1]")))
+                    test("короткий", "-1", "[1]"),
+                    test("MIN_VALUE", "-2147483648", "[0, -2147483648]")))
                 .build(),
 
             TaskDef.builder()
@@ -385,7 +396,8 @@ public class TaskRegistry {
                 .signature("boolean containsDuplicate(int[] nums)")
                 .methodName("containsDuplicate")
                 .paramTypes(List.of("int[]"))
-                .description("Верните true, если хотя бы одно значение встречается в массиве дважды. "
+                .description("Верните true, если хотя бы одно значение встречается в массиве дважды, "
+                    + "иначе false. Пустой массив и массив из одного элемента дают false. "
                     + "Попробуйте решить за O(n) с помощью HashSet.")
                 .starterCode("""
                     import java.util.HashSet;
@@ -418,7 +430,8 @@ public class TaskRegistry {
                     test("дубликат в конце", "true", "[1, 2, 3, 1]"),
                     test("все уникальны", "false", "[1, 2, 3, 4]"),
                     test("пустой", "false", "[]"),
-                    test("тройной повтор", "true", "[1, 1, 1]")))
+                    test("тройной повтор", "true", "[1, 1, 1]"),
+                    test("дубликат в середине", "true", "[1, 2, 3, 2, 4]")))
                 .build(),
 
             TaskDef.builder()
@@ -507,7 +520,8 @@ public class TaskRegistry {
                 .methodName("binarySearch")
                 .paramTypes(List.of("int[]", "int"))
                 .description("Найдите индекс target в отсортированном по возрастанию массиве за O(log n). "
-                    + "Если элемента нет — верните -1.")
+                    + "Если элемента нет или массив пуст — верните -1. Если target встречается несколько "
+                    + "раз, верните любой из подходящих индексов.")
                 .starterCode("""
                     public class Solution {
                         public static int binarySearch(int[] nums, int target) {
@@ -552,7 +566,8 @@ public class TaskRegistry {
                 .methodName("mergeSorted")
                 .paramTypes(List.of("int[]", "int[]"))
                 .description("Слейте два отсортированных по возрастанию массива в один отсортированный "
-                    + "массив без использования готовой сортировки.")
+                    + "массив без использования готовой сортировки. Любой из массивов может быть пустым, "
+                    + "одинаковые элементы сохраняются.")
                 .starterCode("""
                     public class Solution {
                         public static int[] mergeSorted(int[] first, int[] second) {
@@ -601,7 +616,8 @@ public class TaskRegistry {
                 .methodName("rotateArray")
                 .paramTypes(List.of("int[]", "int"))
                 .description("Сдвиньте массив вправо на k позиций и верните результат. k может быть "
-                    + "больше длины массива. Пустой массив остаётся пустым.")
+                    + "больше длины массива или отрицательным (отрицательный сдвиг идёт влево). "
+                    + "Пустой массив остаётся пустым.")
                 .starterCode("""
                     public class Solution {
                         public static int[] rotateArray(int[] nums, int k) {
@@ -630,6 +646,7 @@ public class TaskRegistry {
                     test("сдвиг на 3", "[5, 6, 7, 1, 2, 3, 4]", "[1, 2, 3, 4, 5, 6, 7]", "3"),
                     test("отрицательные", "[3, 99, -1, -100]", "[-1, -100, 3, 99]", "2"),
                     test("k больше длины", "[1]", "[1]", "5"),
+                    test("отрицательный k", "[2, 3, 4, 1]", "[1, 2, 3, 4]", "-1"),
                     test("пустой", "[]", "[]", "2")))
                 .build(),
 
@@ -719,7 +736,7 @@ public class TaskRegistry {
                 .build(),
 
             TaskDef.builder()
-                .id("algo-product")
+                .id("algo-product-except-self")
                 .title("Произведение всех, кроме себя")
                 .category("Алгоритмы")
                 .difficulty("middle")
@@ -727,7 +744,9 @@ public class TaskRegistry {
                 .methodName("productExceptSelf")
                 .paramTypes(List.of("int[]"))
                 .description("Верните массив, где result[i] — произведение всех элементов nums, кроме "
-                    + "nums[i]. Решите без деления и за O(n).")
+                    + "nums[i]. Решите без деления и за O(n). Массив непустой, элементы могут быть "
+                    + "отрицательными и нулями; для одного элемента ответ [1]. Например, [1, 2, 3, 4] → "
+                    + "[24, 12, 8, 6], [-1, 1, 0, -3, 3] → [0, 0, 9, 0, 0].")
                 .starterCode("""
                     public class Solution {
                         public static int[] productExceptSelf(int[] nums) {
@@ -757,7 +776,8 @@ public class TaskRegistry {
                 .tests(List.of(
                     test("1 2 3 4", "[24, 12, 8, 6]", "[1, 2, 3, 4]"),
                     test("с нулём", "[0, 0, 9, 0, 0]", "[-1, 1, 0, -3, 3]"),
-                    test("два элемента", "[3, 2]", "[2, 3]")))
+                    test("два элемента", "[3, 2]", "[2, 3]"),
+                    test("один элемент", "[1]", "[5]")))
                 .build(),
 
             TaskDef.builder()
@@ -781,6 +801,9 @@ public class TaskRegistry {
                 .solution("""
                     public class Solution {
                         public static int maxProfit(int[] prices) {
+                            if (prices == null || prices.length < 2) {
+                                return 0;
+                            }
                             int minPrice = Integer.MAX_VALUE;
                             int best = 0;
                             for (int price : prices) {
@@ -860,7 +883,8 @@ public class TaskRegistry {
                 .methodName("corporateRecipients")
                 .paramTypes(List.of("List<List<String>>"))
                 .description("Из нескольких списков рассылки верните уникальные адреса домена @company.com "
-                    + "в нижнем регистре, без пробелов, по алфавиту. mycompany.com не считается.")
+                    + "в нижнем регистре, по алфавиту. Пробелы по краям адресов обрежьте; "
+                    + "mycompany.com не считается.")
                 .starterCode("""
                     import java.util.List;
 
@@ -1094,6 +1118,9 @@ public class TaskRegistry {
 
                     public class Solution {
                         public static int sumEvenSquares(List<Integer> numbers) {
+                            if (numbers == null) {
+                                return 0;
+                            }
                             return numbers.stream()
                                 .filter(n -> n % 2 == 0)
                                 .mapToInt(n -> n * n)
@@ -1117,7 +1144,8 @@ public class TaskRegistry {
                 .methodName("topEarners")
                 .paramTypes(List.of("List<String>", "int"))
                 .description("Строки вида \"имя:зарплата\". Верните имена n самых высокооплачиваемых "
-                    + "сотрудников в нижнем регистре. При равной зарплате — по алфавиту. n может быть 0.")
+                    + "сотрудников в нижнем регистре. Пробелы вокруг имени и зарплаты обрежьте, "
+                    + "строки без \":\" пропустите. При равной зарплате — по алфавиту. n может быть 0.")
                 .starterCode("""
                     import java.util.List;
                     import java.util.Map;
@@ -1165,7 +1193,8 @@ public class TaskRegistry {
                 .methodName("partitionByParity")
                 .paramTypes(List.of("List<Integer>"))
                 .description("Разложите числа на две группы: \"even\" и \"odd\", сохранив порядок. "
-                    + "Верните TreeMap, чтобы ключи шли по алфавиту.")
+                    + "Верните TreeMap, чтобы ключи шли по алфавиту. Пустая группа остаётся в ответе "
+                    + "со списком [].")
                 .starterCode("""
                     import java.util.List;
                     import java.util.Map;
@@ -1205,8 +1234,8 @@ public class TaskRegistry {
                 .signature("List<String> topWords(List<String> words, int n)")
                 .methodName("topWords")
                 .paramTypes(List.of("List<String>", "int"))
-                .description("Верните n самых частых слов: lowercase, без пробелов и пустых строк. "
-                    + "При равной частоте — по алфавиту.")
+                .description("Верните n самых частых слов: lowercase, пробелы по краям обрежьте, "
+                    + "пустые после обрезки строки пропустите. При равной частоте — по алфавиту.")
                 .starterCode("""
                     import java.util.List;
                     import java.util.Map;
@@ -1254,8 +1283,9 @@ public class TaskRegistry {
                 .signature("List<String> pairNames(List<String> firstNames, List<String> lastNames)")
                 .methodName("pairNames")
                 .paramTypes(List.of("List<String>", "List<String>"))
-                .description("Составьте все возможные пары \"Имя Фамилия\", пропуская пустые строки, "
-                    + "и отсортируйте результат по алфавиту. Используйте flatMap.")
+                .description("Составьте все возможные пары \"Имя Фамилия\": пробелы по краям обрежьте, "
+                    + "строки, пустые после обрезки, пропустите; повторы не удаляйте. "
+                    + "Отсортируйте результат по алфавиту. Используйте flatMap.")
                 .starterCode("""
                     import java.util.List;
 
@@ -1271,6 +1301,9 @@ public class TaskRegistry {
 
                     public class Solution {
                         public static List<String> pairNames(List<String> firstNames, List<String> lastNames) {
+                            if (firstNames == null || lastNames == null) {
+                                return List.of();
+                            }
                             return firstNames.stream()
                                 .map(String::trim)
                                 .filter(s -> !s.isEmpty())
@@ -1298,7 +1331,8 @@ public class TaskRegistry {
                 .methodName("totalSalaryByDepartment")
                 .paramTypes(List.of("List<String>"))
                 .description("Строки вида \"отдел;имя;зарплата\". Посчитайте суммарный фонд оплаты каждого "
-                    + "отдела. Отделы в нижнем регистре, результат — TreeMap по алфавиту.")
+                    + "отдела. Пробелы вокруг полей обрежьте, пустые строки и строки без трёх полей "
+                    + "пропустите. Отделы в нижнем регистре, результат — TreeMap по алфавиту.")
                 .starterCode("""
                     import java.util.List;
                     import java.util.Map;
@@ -1451,6 +1485,13 @@ public class TaskRegistry {
             + "        // ваш код\n    }\n}\n";
     }
 
+    private static String treeStarterWithField(String field, String signature, String returnValue) {
+        return TREE_HEADER + "\n    " + field + "\n\n    public static " + signature + " {\n"
+            + "        // ваш код\n"
+            + "        return " + returnValue + ";\n"
+            + "    }\n}\n";
+    }
+
     private static String treeSolution(String body) {
         return treeSolution("", body);
     }
@@ -1499,7 +1540,9 @@ public class TaskRegistry {
                 .methodName("minDepth")
                 .paramTypes(List.of("TreeNode"))
                 .description("Верните минимальную глубину — количество узлов на кратчайшем пути от корня "
-                    + "до листа. Не путайте с высотой поддерева: путь обязан заканчиваться листом.")
+                    + "до листа. Не путайте с высотой поддерева: путь обязан заканчиваться листом, поэтому "
+                    + "у узла с одним ребёнком нельзя считать пустого второго ребёнка листом. "
+                    + "Для пустого дерева верните 0.")
                 .starterCode(treeStarter("int minDepth(TreeNode root)"))
                 .solution(treeSolution("""
                     public static int minDepth(TreeNode root) {
@@ -1643,7 +1686,8 @@ public class TaskRegistry {
                 .paramTypes(List.of("TreeNode"))
                 .description("Верните диаметр дерева — число рёбер на самом длинном пути между любыми двумя "
                     + "узлами. Путь не обязан проходить через корень. Решение должно быть за O(n).")
-                .starterCode(treeStarter("int diameterOfBinaryTree(TreeNode root)"))
+                .starterCode(treeStarterWithField("private static int best = 0;",
+                    "int diameterOfBinaryTree(TreeNode root)", "0"))
                 .solution(treeSolution("""
                     private static int best;
 
@@ -2108,7 +2152,8 @@ public class TaskRegistry {
                 .paramTypes(List.of("TreeNode"))
                 .description("Найдите максимальную сумму значений вдоль любого пути. Путь может начинаться "
                     + "и заканчиваться в любых узлах, но не может разветвляться. Дерево не пустое.")
-                .starterCode(treeStarter("int maxPathSum(TreeNode root)"))
+                .starterCode(treeStarterWithField("private static int best;",
+                    "int maxPathSum(TreeNode root)", "0"))
                 .solution(treeSolution("""
                     private static int best;
 
@@ -2145,7 +2190,8 @@ public class TaskRegistry {
                 .methodName("isValidBst")
                 .paramTypes(List.of("TreeNode"))
                 .description("Проверьте, является ли дерево корректным бинарным деревом поиска: для каждого "
-                    + "узла все значения слева строго меньше, а справа строго больше.")
+                    + "узла все значения в левом поддереве строго меньше него, а в правом — строго больше; "
+                    + "дубликаты запрещены. Пустое дерево считается корректным.")
                 .starterCode(treeStarter("boolean isValidBst(TreeNode root)"))
                 .solution(treeSolution("""
                     public static boolean isValidBst(TreeNode root) {
@@ -2227,6 +2273,9 @@ public class TaskRegistry {
                     public static int kthSmallest(TreeNode root, int k) {
                         List<Integer> values = new ArrayList<>();
                         inorder(root, values);
+                        if (k < 1 || k > values.size()) {
+                            return -1;
+                        }
                         return values.get(k - 1);
                     }
 
@@ -2372,8 +2421,9 @@ public class TaskRegistry {
                 .signature("int[] twoSum(int[] nums, int target)")
                 .methodName("twoSum")
                 .paramTypes(List.of("int[]", "int"))
-                .description("Верните индексы двух элементов, дающих в сумме target. Решение единственно, "
-                    + "один элемент нельзя использовать дважды.")
+                .description("Верните индексы двух элементов, дающих в сумме target, в возрастающем "
+                    + "порядке. Решение единственно, один элемент нельзя использовать дважды. "
+                    + "Если пары нет — верните пустой массив.")
                 .starterCode("""
                     import java.util.HashMap;
                     import java.util.Map;
@@ -2418,8 +2468,12 @@ public class TaskRegistry {
                 .methodName("romanToInt")
                 .paramTypes(List.of("String"))
                 .description("Конвертируйте римскую запись в целое число с учётом вычитающей нотации "
-                    + "(напр. IV = 4).")
+                    + "(напр. IV = 4). s — корректная запись числа от 1 до 3999 заглавными латинскими "
+                    + "буквами I, V, X, L, C, D, M.")
                 .starterCode("""
+                    import java.util.HashMap;
+                    import java.util.Map;
+
                     public class Solution {
                         public static int romanToInt(String s) {
                             // ваш код
@@ -2510,10 +2564,14 @@ public class TaskRegistry {
                 .signature("List<List<Integer>> threeSum(int[] nums)")
                 .methodName("threeSum")
                 .paramTypes(List.of("int[]"))
-                .description("Найдите все уникальные тройки с суммой 0. Порядок троек и элементов внутри "
-                    + "не важен, но дубликаты троек недопустимы. Результат — список троек, отсортированный "
-                    + "лексикографически.")
+                .description("Найдите все уникальные тройки элементов с разными индексами, дающие в сумме 0. "
+                    + "Значения в тройке могут повторяться, если есть разные индексы с такими числами; "
+                    + "одинаковые тройки не дублируются. В каждой тройке значения идут по возрастанию, "
+                    + "а список троек отсортирован лексикографически. Для массива длиной меньше 3 верните "
+                    + "пустой список.")
                 .starterCode("""
+                    import java.util.ArrayList;
+                    import java.util.Arrays;
                     import java.util.List;
 
                     public class Solution {
@@ -2584,7 +2642,9 @@ public class TaskRegistry {
                 .signature("double findMedianSortedArrays(int[] nums1, int[] nums2)")
                 .methodName("findMedianSortedArrays")
                 .paramTypes(List.of("int[]", "int[]"))
-                .description("Найдите медиану объединения двух отсортированных массивов за O(log(m+n)).")
+                .description("Найдите медиану объединения двух отсортированных массивов за O(log(m+n)). "
+                    + "Для чётного числа элементов это среднее двух центральных значений. "
+                    + "Один из массивов может быть пустым, но объединение не пусто.")
                 .starterCode("""
                     public class Solution {
                         public static double findMedianSortedArrays(int[] nums1, int[] nums2) {
@@ -2642,8 +2702,9 @@ public class TaskRegistry {
                 .signature("int climbStairs(int n)")
                 .methodName("climbStairs")
                 .paramTypes(List.of("int"))
-                .description("Вы поднимаетесь по лестнице из n ступеней. За шаг можно подняться на 1 или "
-                    + "2 ступени. Сколько различных способов добраться до вершины?")
+                .description("Вы поднимаетесь по лестнице из n ступеней (1 <= n <= 45). За шаг можно "
+                    + "подняться на 1 или 2 ступени. Сколько различных способов добраться до вершины? "
+                    + "Порядок шагов важен: 1+2 и 2+1 — разные способы.")
                 .starterCode("""
                     public class Solution {
                         public static int climbStairs(int n) {
@@ -2733,12 +2794,13 @@ public class TaskRegistry {
                     public class Solution {
                         public static int missingNumber(int[] nums) {
                             int n = nums.length;
-                            int expected = n * (n + 1) / 2;
-                            int actual = 0;
+                            long expected = (long) n * (n + 1) / 2;
+                            long actual = 0;
                             for (int num : nums) {
                                 actual += num;
                             }
-                            return expected - actual;
+                            long missing = expected - actual;
+                            return (int) missing;
                         }
                     }
                     """)
@@ -2758,8 +2820,11 @@ public class TaskRegistry {
                 .methodName("lengthOfLongestSubstring")
                 .paramTypes(List.of("String"))
                 .description("Найдите длину самой длинной подстроки без повторяющихся символов. "
+                    + "Строка может быть пустой (ответ 0) и состоит из ASCII-символов (коды меньше 128). "
                     + "Оптимальное решение — скользящее окно за O(n).")
                 .starterCode("""
+                    import java.util.Arrays;
+
                     public class Solution {
                         public static int lengthOfLongestSubstring(String s) {
                             // ваш код
@@ -2804,8 +2869,9 @@ public class TaskRegistry {
                 .signature("List<String> generateParenthesis(int n)")
                 .methodName("generateParenthesis")
                 .paramTypes(List.of("int"))
-                .description("Сгенерируйте все корректные комбинации из n пар круглых скобок. "
-                    + "Порядок — как при обходе с добавлением открывающей скобки первой.")
+                .description("Сгенерируйте все корректные комбинации из n пар круглых скобок (1 <= n <= 8) "
+                    + "в лексикографическом порядке (открывающая скобка '(' меньше закрывающей ')'). "
+                    + "Например, для n = 2: [\"(())\", \"()()\"].")
                 .starterCode("""
                     import java.util.ArrayList;
                     import java.util.List;
@@ -2858,7 +2924,7 @@ public class TaskRegistry {
                 .methodName("generate")
                 .paramTypes(List.of("int"))
                 .description("Постройте первые numRows строк треугольника Паскаля. Каждое число — сумма "
-                    + "двух чисел над ним, края равны 1.")
+                    + "двух чисел над ним, края равны 1. Для numRows = 0 верните пустой список.")
                 .starterCode("""
                     import java.util.ArrayList;
                     import java.util.List;
@@ -2907,8 +2973,9 @@ public class TaskRegistry {
                 .signature("int maxArea(int[] height)")
                 .methodName("maxArea")
                 .paramTypes(List.of("int[]"))
-                .description("Столбцы заданы высотами. Найдите максимальный объём воды, который можно "
-                    + "удержать между двумя столбцами. Решение — два указателя за O(n).")
+                .description("Столбцы заданы высотами массива height. Объём между столбцами i и j равен "
+                    + "min(height[i], height[j]) * (j - i). Найдите максимальный объём за O(n) "
+                    + "двумя указателями.")
                 .starterCode("""
                     public class Solution {
                         public static int maxArea(int[] height) {
@@ -2920,6 +2987,9 @@ public class TaskRegistry {
                 .solution("""
                     public class Solution {
                         public static int maxArea(int[] height) {
+                            if (height == null || height.length < 2) {
+                                return 0;
+                            }
                             int left = 0;
                             int right = height.length - 1;
                             int best = 0;
@@ -2950,10 +3020,17 @@ public class TaskRegistry {
                 .signature("List<List<String>> groupAnagrams(String[] strs)")
                 .methodName("groupAnagrams")
                 .paramTypes(List.of("String[]"))
-                .description("Сгруппируйте анаграммы. Внутри группы слова отсортируйте по алфавиту, "
-                    + "а сами группы — по первому слову. Так результат будет детерминированным.")
+                .description("Сгруппируйте анаграммы. Строки состоят из строчных латинских букв; "
+                    + "повторяющиеся слова остаются в группе, пустой массив даёт пустой список. Внутри "
+                    + "группы слова отсортируйте по алфавиту, а сами группы — по первому слову.")
                 .starterCode("""
+                    import java.util.ArrayList;
+                    import java.util.Arrays;
+                    import java.util.Collections;
+                    import java.util.Comparator;
+                    import java.util.HashMap;
                     import java.util.List;
+                    import java.util.Map;
 
                     public class Solution {
                         public static List<List<String>> groupAnagrams(String[] strs) {
@@ -3056,8 +3133,10 @@ public class TaskRegistry {
                 .signature("int[] plusOne(int[] digits)")
                 .methodName("plusOne")
                 .paramTypes(List.of("int[]"))
-                .description("Цифры числа хранятся в массиве. Прибавьте к числу единицу и верните новый "
-                    + "массив цифр. Учтите перенос через все девятки.")
+                .description("Цифры неотрицательного числа хранятся в непустом массиве от старшей к младшей "
+                    + "(каждая от 0 до 9, ведущего нуля нет). Прибавьте к числу единицу и верните массив "
+                    + "цифр; при переносе через все девятки длина растёт: [9, 9] → [1, 0, 0]. Входной "
+                    + "массив можно изменять и вернуть его же.")
                 .starterCode("""
                     public class Solution {
                         public static int[] plusOne(int[] digits) {
@@ -3069,6 +3148,9 @@ public class TaskRegistry {
                 .solution("""
                     public class Solution {
                         public static int[] plusOne(int[] digits) {
+                            if (digits == null || digits.length == 0) {
+                                return new int[]{1};
+                            }
                             for (int i = digits.length - 1; i >= 0; i--) {
                                 if (digits[i] < 9) {
                                     digits[i]++;
@@ -3097,8 +3179,9 @@ public class TaskRegistry {
                 .signature("int mySqrt(int x)")
                 .methodName("mySqrt")
                 .paramTypes(List.of("int"))
-                .description("Верните целую часть квадратного корня из x без использования Math.sqrt. "
-                    + "Используйте бинарный поиск.")
+                .description("Верните целую часть квадратного корня из x (0 <= x <= Integer.MAX_VALUE) "
+                    + "без использования Math.sqrt. Используйте бинарный поиск; при проверке mid * mid "
+                    + "учитывайте переполнение int.")
                 .starterCode("""
                     public class Solution {
                         public static int mySqrt(int x) {
@@ -3145,8 +3228,9 @@ public class TaskRegistry {
                 .signature("int removeDuplicates(int[] nums)")
                 .methodName("removeDuplicates")
                 .paramTypes(List.of("int[]"))
-                .description("Отсортированный массив содержит повторы. Верните количество уникальных "
-                    + "элементов, сдвинув их в начало массива (in-place, O(1) памяти).")
+                .description("Отсортированный по неубыванию массив может содержать повторы. Верните "
+                    + "количество уникальных элементов k, сдвинув их в начало массива в исходном порядке "
+                    + "(in-place, O(1) памяти); для пустого массива верните 0.")
                 .starterCode("""
                     public class Solution {
                         public static int removeDuplicates(int[] nums) {

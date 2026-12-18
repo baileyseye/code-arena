@@ -36,8 +36,8 @@ class TaskGuideSelfCheckTest {
 
             List<String> steps = task.getSteps();
             int stepCount = steps == null ? 0 : steps.size();
-            if (stepCount < 1 || stepCount > 5) {
-                problems.add(id + ": шагов " + stepCount + ", нужно от 1 до 5");
+            if (stepCount < 1 || stepCount > 10) {
+                problems.add(id + ": шагов " + stepCount + ", нужно от 1 до 10");
                 continue;
             }
             if (steps.stream().anyMatch(this::isBlank)) {
@@ -60,8 +60,18 @@ class TaskGuideSelfCheckTest {
                 String practiceId = practiceIds.get(step);
                 if (isBlank(practiceId)) {
                     problems.add(id + ": для шага " + (step + 1) + " не выбрана практика");
-                } else if (registry.getPracticeTaskById(practiceId).isEmpty()) {
+                    continue;
+                }
+                TaskDef practice = registry.getPracticeTaskById(practiceId).orElse(null);
+                if (practice == null) {
                     problems.add(id + ": практика " + practiceId + " не найдена в реестре");
+                    continue;
+                }
+                String stepText = steps.get(step);
+                if (!isBlank(stepText) && (practice.getDescription() == null
+                    || !practice.getDescription().contains(stepText.strip()))) {
+                    problems.add(id + ": описание практики шага " + (step + 1)
+                        + " не соответствует тексту шага");
                 }
             }
         }

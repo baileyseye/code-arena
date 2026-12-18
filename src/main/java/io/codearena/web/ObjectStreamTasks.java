@@ -132,7 +132,7 @@ final class ObjectStreamTasks {
 
             task("os-user-adults", "Совершеннолетние", "easy",
                 "List<String> adultNames(List<User> users)", "adultNames", List.of("List<User>"),
-                "Верните имена пользователей, которым 18 лет или больше.")
+                "Верните имена пользователей, которым 18 лет или больше, в исходном порядке.")
                 .starterCode(starter(USER_HEADER, "import java.util.List;", "List<String> adultNames(List<User> users)", "List.of()"))
                 .solution(solution(USER_HEADER, "import java.util.List;", """
                     public static List<String> adultNames(List<User> users) {
@@ -201,7 +201,8 @@ final class ObjectStreamTasks {
 
             task("os-user-oldest-name", "Самый старший", "easy",
                 "String oldestName(List<User> users)", "oldestName", List.of("List<User>"),
-                "Верните имя самого старшего пользователя. Для пустого списка верните пустую строку.")
+                "Верните имя самого старшего пользователя. Для пустого списка верните пустую строку. "
+                    + "При равном возрасте — имя первого в списке.")
                 .starterCode(starter(USER_HEADER, "import java.util.List;", "String oldestName(List<User> users)", "\"\""))
                 .solution(solution(USER_HEADER, "import java.util.List;", """
                     public static String oldestName(List<User> users) {
@@ -357,7 +358,7 @@ final class ObjectStreamTasks {
                         return users.stream()
                             .sorted(Comparator.comparingInt((User user) -> user.age).reversed()
                                 .thenComparing(user -> user.name))
-                            .limit(n)
+                            .limit(Math.max(n, 0))
                             .map(user -> user.name)
                             .toList();
                     }
@@ -477,7 +478,8 @@ final class ObjectStreamTasks {
 
             task("os-employee-highest-paid-name", "Самый высокооплачиваемый", "easy",
                 "String highestPaidName(List<Employee> employees)", "highestPaidName", List.of("List<Employee>"),
-                "Верните имя сотрудника с максимальной зарплатой. Для пустого списка верните пустую строку.")
+                "Верните имя сотрудника с максимальной зарплатой. Для пустого списка верните пустую "
+                    + "строку. При равной зарплате — имя первого в списке.")
                 .starterCode(starter(EMPLOYEE_HEADER, "import java.util.List;", "String highestPaidName(List<Employee> employees)", "\"\""))
                 .solution(solution(EMPLOYEE_HEADER, "import java.util.List;", """
                     public static String highestPaidName(List<Employee> employees) {
@@ -494,7 +496,8 @@ final class ObjectStreamTasks {
 
             task("os-employee-names-by-salary-desc", "Имена по убыванию зарплаты", "easy",
                 "List<String> namesBySalaryDesc(List<Employee> employees)", "namesBySalaryDesc", List.of("List<Employee>"),
-                "Верните имена сотрудников от самой высокой зарплаты к самой низкой.")
+                "Верните имена сотрудников от самой высокой зарплаты к самой низкой. "
+                    + "При равной зарплате сохраняется исходный порядок.")
                 .starterCode(starter(EMPLOYEE_HEADER, "import java.util.Comparator;\nimport java.util.List;", "List<String> namesBySalaryDesc(List<Employee> employees)", "List.of()"))
                 .solution(solution(EMPLOYEE_HEADER, "import java.util.Comparator;\nimport java.util.List;", """
                     public static List<String> namesBySalaryDesc(List<Employee> employees) {
@@ -511,7 +514,7 @@ final class ObjectStreamTasks {
 
             task("os-employee-experienced-names", "Опытные сотрудники", "easy",
                 "List<String> experiencedNames(List<Employee> employees, int minExperience)", "experiencedNames", List.of("List<Employee>", "int"),
-                "Верните имена сотрудников с опытом не меньше minExperience.")
+                "Верните имена сотрудников с опытом не меньше minExperience в исходном порядке.")
                 .starterCode(starter(EMPLOYEE_HEADER, "import java.util.List;", "List<String> experiencedNames(List<Employee> employees, int minExperience)", "List.of()"))
                 .solution(solution(EMPLOYEE_HEADER, "import java.util.List;", """
                     public static List<String> experiencedNames(List<Employee> employees, int minExperience) {
@@ -546,7 +549,8 @@ final class ObjectStreamTasks {
 
             task("os-employee-lowest-paid-name", "Самый низкооплачиваемый", "easy",
                 "String lowestPaidName(List<Employee> employees)", "lowestPaidName", List.of("List<Employee>"),
-                "Верните имя сотрудника с минимальной зарплатой. Для пустого списка верните пустую строку.")
+                "Верните имя сотрудника с минимальной зарплатой. Для пустого списка верните пустую "
+                    + "строку. При равной зарплате — имя первого в списке.")
                 .starterCode(starter(EMPLOYEE_HEADER, "import java.util.List;", "String lowestPaidName(List<Employee> employees)", "\"\""))
                 .solution(solution(EMPLOYEE_HEADER, "import java.util.List;", """
                     public static String lowestPaidName(List<Employee> employees) {
@@ -566,7 +570,7 @@ final class ObjectStreamTasks {
         return List.of(
             task("os-order-total", "Сумма заказов", "easy",
                 "int totalAmount(List<Order> orders)", "totalAmount", List.of("List<Order>"),
-                "Просуммируйте стоимость всех заказов.")
+                "Просуммируйте стоимость всех заказов. Для пустого списка верните 0.")
                 .starterCode(starter(ORDER_HEADER, "import java.util.List;", "int totalAmount(List<Order> orders)", "0"))
                 .solution(solution(ORDER_HEADER, "import java.util.List;", """
                     public static int totalAmount(List<Order> orders) {
@@ -585,7 +589,7 @@ final class ObjectStreamTasks {
                 .solution(solution(ORDER_HEADER, "import java.util.List;", """
                     public static List<String> paidOrderIds(List<Order> orders) {
                         return orders.stream()
-                            .filter(order -> order.status.equals("PAID"))
+                            .filter(order -> "PAID".equals(order.status))
                             .map(order -> order.id)
                             .toList();
                     }
@@ -685,7 +689,7 @@ final class ObjectStreamTasks {
 
             task("os-order-large-ids", "Крупные заказы", "easy",
                 "List<String> largeOrderIds(List<Order> orders, int minAmount)", "largeOrderIds", List.of("List<Order>", "int"),
-                "Верните id заказов со стоимостью не меньше minAmount.")
+                "Верните id заказов со стоимостью не меньше minAmount в исходном порядке.")
                 .starterCode(starter(ORDER_HEADER, "import java.util.List;", "List<String> largeOrderIds(List<Order> orders, int minAmount)", "List.of()"))
                 .solution(solution(ORDER_HEADER, "import java.util.List;", """
                     public static List<String> largeOrderIds(List<Order> orders, int minAmount) {
@@ -792,7 +796,8 @@ final class ObjectStreamTasks {
 
             task("os-product-inventory-value", "Стоимость склада", "easy",
                 "double inventoryValue(List<Product> products)", "inventoryValue", List.of("List<Product>"),
-                "Посчитайте суммарную стоимость склада: price * stock для каждого товара.")
+                "Посчитайте суммарную стоимость склада: price * stock для каждого товара. "
+                    + "Для пустого списка верните 0.0.")
                 .starterCode(starter(PRODUCT_HEADER, "import java.util.List;", "double inventoryValue(List<Product> products)", "0.0"))
                 .solution(solution(PRODUCT_HEADER, "import java.util.List;", """
                     public static double inventoryValue(List<Product> products) {
@@ -825,7 +830,8 @@ final class ObjectStreamTasks {
 
             task("os-product-most-expensive", "Самый дорогой товар", "easy",
                 "String mostExpensiveName(List<Product> products)", "mostExpensiveName", List.of("List<Product>"),
-                "Верните название самого дорогого товара. Для пустого списка верните пустую строку.")
+                "Верните название самого дорогого товара. Для пустого списка верните пустую строку. "
+                    + "При равной цене — название первого в списке.")
                 .starterCode(starter(PRODUCT_HEADER, "import java.util.List;", "String mostExpensiveName(List<Product> products)", "\"\""))
                 .solution(solution(PRODUCT_HEADER, "import java.util.List;", """
                     public static String mostExpensiveName(List<Product> products) {
@@ -951,7 +957,8 @@ final class ObjectStreamTasks {
 
             task("os-student-best", "Лучший студент", "easy",
                 "String bestStudent(List<Student> students)", "bestStudent", List.of("List<Student>"),
-                "Верните имя студента с максимальной оценкой. Для пустого списка верните пустую строку.")
+                "Верните имя студента с максимальной оценкой. Для пустого списка верните пустую "
+                    + "строку. При равной оценке — имя первого в списке.")
                 .starterCode(starter(STUDENT_HEADER, "import java.util.List;", "String bestStudent(List<Student> students)", "\"\""))
                 .solution(solution(STUDENT_HEADER, "import java.util.List;", """
                     public static String bestStudent(List<Student> students) {
