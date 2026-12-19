@@ -975,34 +975,6 @@ final class PracticeTasks {
                     test("два", "[3, 2]", "[2, 3]")))
                 .build(),
 
-            task("p-stock", "Один проход с минимумом",
-                "Дан массив целых prices, где prices[i] — цена акции в день i. Можно купить акцию "
-                    + "в один день и продать её в любой следующий день (не в тот же). Верните максимальную "
-                    + "возможную прибыль или 0, если прибыли нет; для пустого массива или одного дня — 0. "
-                    + "Примеры: [7, 1, 5, 3, 6, 4] → 5 (купить за 1, продать за 6); "
-                    + "[7, 6, 4, 3, 1] → 0; [5] → 0.",
-                "int maxProfit(int[] prices)", "maxProfit", List.of("int[]"))
-                .starterCode(starter("", "int maxProfit(int[] prices)", "0"))
-                .solution(solution("", """
-                    public static int maxProfit(int[] prices) {
-                        int minPrice = Integer.MAX_VALUE;
-                        int best = 0;
-                        for (int price : prices) {
-                            if (price < minPrice) {
-                                minPrice = price;
-                            } else {
-                                best = Math.max(best, price - minPrice);
-                            }
-                        }
-                        return best;
-                    }
-                    """))
-                .tests(List.of(
-                    test("рост", "5", "[7, 1, 5, 3, 6, 4]"),
-                    test("падение", "0", "[7, 6, 4, 3, 1]"),
-                    test("один", "0", "[5]")))
-                .build(),
-
             task("p-merge", "Слияние двух отсортированных массивов",
                 "Даны два массива целых a и b, каждый отсортирован по возрастанию (могут быть пустыми). "
                     + "Верните новый отсортированный по возрастанию массив со всеми элементами обоих массивов; "

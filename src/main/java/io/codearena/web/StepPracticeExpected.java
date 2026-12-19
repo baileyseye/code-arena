@@ -98,11 +98,6 @@ final class StepPracticeExpected {
         EXPECTED.put("algo-product-except-self#4", List.of("[1, 1, 2, 6]", "[1, -1, -1, 0, 0]", "[1, 2]", "[1]"));
         EXPECTED.put("algo-product-except-self#5", List.of("[24, 12, 8, 6]", "[0, 0, 9, 0, 0]", "[3, 2]", "[1]"));
         EXPECTED.put("algo-product-except-self#6", List.of("[24, 12, 8, 6]", "[0, 0, 9, 0, 0]", "[3, 2]", "[1]"));
-        EXPECTED.put("algo-stock#0", List.of("0", "0", "0", "0"));
-        EXPECTED.put("algo-stock#1", List.of("0", "0", "0", "0"));
-        EXPECTED.put("algo-stock#2", List.of("0", "0", "0", "0"));
-        EXPECTED.put("algo-stock#3", List.of("0", "0", "0", "0"));
-        EXPECTED.put("algo-stock#4", List.of("5", "0", "2", "0"));
         EXPECTED.put("stream-page#0", List.of("[]", "[]", "[]"));
         EXPECTED.put("stream-page#1", List.of("[]", "[]", "[]"));
         EXPECTED.put("stream-page#2", List.of("[]", "[]", "[]"));

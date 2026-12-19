@@ -129,6 +129,25 @@ class TaskGuideSelfCheckTest {
     }
 
     @Test
+    void javaTasksHaveInputExampleInDescription() {
+        List<String> missing = new ArrayList<>();
+
+        for (TaskDef task : registry.getAllTasks()) {
+            if ("java".equalsIgnoreCase(task.getLanguage())
+                && (task.getDescription() == null || !task.getDescription().contains("Пример"))) {
+                missing.add(task.getId());
+            }
+        }
+        for (TaskDef practice : registry.getAllPracticeTasks()) {
+            if (practice.getDescription() == null || !practice.getDescription().contains("Пример")) {
+                missing.add(practice.getId());
+            }
+        }
+
+        assertTrue(missing.isEmpty(), () -> "Нет примера в описании: " + missing);
+    }
+
+    @Test
     void guideCountMatchesTaskCount() {
         assertEquals(registry.getAllTasks().size(), TaskGuides.size(),
             "Количество гайдов должно совпадать с количеством задач");

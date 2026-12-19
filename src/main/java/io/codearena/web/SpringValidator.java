@@ -15,12 +15,15 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
 import javax.tools.ToolProvider;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.codearena.web.dto.RunResultDto;
 import io.codearena.web.dto.TaskDef;
 import io.codearena.web.dto.TestCaseResultDto;
@@ -34,11 +37,18 @@ import org.springframework.stereotype.Service;
 public class SpringValidator {
 
     private static final JavaCompiler COMPILER = ToolProvider.getSystemJavaCompiler();
+    private static final long TEST_TIMEOUT_MS = 5_000;
+    private static final long PROCESS_WAIT_TIMEOUT_MS = 15_000;
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     public RunResultDto runTask(TaskDef task, String userCode) {
         long start = System.currentTimeMillis();
         if (userCode == null || userCode.isBlank()) {
             return error(task, start, "Код пустой");
+        }
+        List<String> safetyErrors = InfiniteCodeDetector.check(task.getClassName(), userCode);
+        if (!safetyErrors.isEmpty()) {
+            return error(task, start, String.join("\n", safetyErrors));
         }
 
         Path tempDir = null;
@@ -107,20 +117,39 @@ public class SpringValidator {
         }
 
         Path classesDir = tempDir.resolve("classes");
-        try (URLClassLoader loader = new URLClassLoader(
-            new URL[] {classesDir.toUri().toURL()}, SpringValidator.class.getClassLoader())) {
-            Class<?> testClass = loader.loadClass("SpringTaskTest");
+        Path resultFile = tempDir.resolve("result.json");
+        Process process = null;
+        try {
+            process = IsolatedProcess.start(SpringTaskProcess.class.getName(),
+                List.of(classesDir.toString(), resultFile.toString()));
+            boolean finished = process.waitFor(PROCESS_WAIT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            if (!finished) {
+                IsolatedProcess.destroy(process);
+                process.waitFor(5, TimeUnit.SECONDS);
+            }
             boolean passed;
             String actual = "";
             String error = null;
-            try {
-                Object outcome = testClass.getMethod("run").invoke(null);
-                actual = outcome == null ? "" : String.valueOf(outcome);
-                passed = !actual.isBlank() && !actual.startsWith("FAIL:");
-                actual = actual.replaceFirst("^FAIL:\\s*", "");
-            } catch (Exception e) {
+            if (!finished || !Files.exists(resultFile)) {
                 passed = false;
-                error = String.valueOf(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+                actual = "Timeout";
+                error = finished
+                    ? "Процесс проверки завершился аварийно"
+                    : "Тест превысил лимит " + TEST_TIMEOUT_MS + " мс (возможно, бесконечный цикл)";
+            } else {
+                JsonNode data = JSON.readTree(resultFile.toFile());
+                if (data.path("timedOut").asBoolean(false)) {
+                    passed = false;
+                    actual = "Timeout";
+                    error = "Тест превысил лимит " + TEST_TIMEOUT_MS + " мс (возможно, бесконечный цикл)";
+                } else if (data.hasNonNull("error")) {
+                    passed = false;
+                    error = data.get("error").asText();
+                } else {
+                    actual = data.hasNonNull("value") ? data.get("value").asText() : "";
+                    passed = !actual.isBlank() && !actual.startsWith("FAIL:");
+                    actual = actual.replaceFirst("^FAIL:\\s*", "");
+                }
             }
             TestCaseResultDto result = TestCaseResultDto.builder()
                 .name("сценарий · " + task.getTitle().replace("Medium: ", ""))
@@ -139,6 +168,10 @@ public class SpringValidator {
                 .total(1)
                 .elapsedMs(System.currentTimeMillis() - start)
                 .build();
+        } finally {
+            if (process != null && process.isAlive()) {
+                IsolatedProcess.destroy(process);
+            }
         }
     }
 

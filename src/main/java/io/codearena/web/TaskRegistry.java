@@ -24,6 +24,7 @@ public class TaskRegistry {
 
     public TaskRegistry() {
         for (TaskDef task : buildTasks()) {
+            addExampleToDescription(task);
             TaskGuides.Guide guide = TaskGuides.get(task.getId());
             if (guide != null) {
                 task.setDirection(guide.direction());
@@ -42,9 +43,11 @@ public class TaskRegistry {
             byId.put(task.getId(), task);
         }
         for (TaskDef practice : StepPracticeTasks.build(byId)) {
+            addExampleToDescription(practice);
             practiceById.put(practice.getId(), practice);
         }
         for (TaskDef practice : PracticeTasks.build()) {
+            addExampleToDescription(practice);
             practiceById.put(practice.getId(), practice);
         }
     }
@@ -104,6 +107,34 @@ public class TaskRegistry {
             .args(List.of(args))
             .expected(expected)
             .build();
+    }
+
+    private static void addExampleToDescription(TaskDef task) {
+        String description = task.getDescription();
+        if (description == null || description.contains("Пример")) {
+            return;
+        }
+        List<TestCase> tests = task.getTests();
+        if (tests == null || tests.isEmpty()) {
+            return;
+        }
+        TestCase sample = tests.get(0);
+        if (sample.getArgs() == null || sample.getArgs().isEmpty() || sample.getExpected() == null) {
+            return;
+        }
+        String expected = sample.getExpected().isEmpty() ? "\"\"" : sample.getExpected();
+        task.setDescription(description.stripTrailing() + "\n\nПример: "
+            + formatExampleArgs(sample.getArgs()) + " → " + expected + ".");
+    }
+
+    private static String formatExampleArgs(List<String> args) {
+        if (args.size() == 1) {
+            return args.get(0);
+        }
+        if (args.size() == 2) {
+            return args.get(0) + " и " + args.get(1);
+        }
+        return String.join(", ", args.subList(0, args.size() - 1)) + " и " + args.get(args.size() - 1);
     }
 
     // ============================ АЛГОРИТМЫ ============================
@@ -565,9 +596,10 @@ public class TaskRegistry {
                 .signature("int[] mergeSorted(int[] first, int[] second)")
                 .methodName("mergeSorted")
                 .paramTypes(List.of("int[]", "int[]"))
-                .description("Слейте два отсортированных по возрастанию массива в один отсортированный "
-                    + "массив без использования готовой сортировки. Любой из массивов может быть пустым, "
-                    + "одинаковые элементы сохраняются.")
+                .description("Даны два массива, каждый из которых уже отсортирован по возрастанию. Слейте их в "
+                    + "один отсортированный по возрастанию массив без использования готовой сортировки. Любой из "
+                    + "массивов может быть пустым, одинаковые элементы сохраняются. Пример: [1, 3, 5] и "
+                    + "[2, 4, 6] → [1, 2, 3, 4, 5, 6].")
                 .starterCode("""
                     public class Solution {
                         public static int[] mergeSorted(int[] first, int[] second) {
@@ -778,50 +810,6 @@ public class TaskRegistry {
                     test("с нулём", "[0, 0, 9, 0, 0]", "[-1, 1, 0, -3, 3]"),
                     test("два элемента", "[3, 2]", "[2, 3]"),
                     test("один элемент", "[1]", "[5]")))
-                .build(),
-
-            TaskDef.builder()
-                .id("algo-stock")
-                .title("Лучшая сделка с акцией")
-                .category("Алгоритмы")
-                .difficulty("easy")
-                .signature("int maxProfit(int[] prices)")
-                .methodName("maxProfit")
-                .paramTypes(List.of("int[]"))
-                .description("Дан ряд цен акции по дням. Разрешена одна покупка и одна продажа позже. "
-                    + "Верните максимальную прибыль или 0, если заработать нельзя.")
-                .starterCode("""
-                    public class Solution {
-                        public static int maxProfit(int[] prices) {
-                            // ваш код
-                            return 0;
-                        }
-                    }
-                    """)
-                .solution("""
-                    public class Solution {
-                        public static int maxProfit(int[] prices) {
-                            if (prices == null || prices.length < 2) {
-                                return 0;
-                            }
-                            int minPrice = Integer.MAX_VALUE;
-                            int best = 0;
-                            for (int price : prices) {
-                                if (price < minPrice) {
-                                    minPrice = price;
-                                } else if (price - minPrice > best) {
-                                    best = price - minPrice;
-                                }
-                            }
-                            return best;
-                        }
-                    }
-                    """)
-                .tests(List.of(
-                    test("рост и падение", "5", "[7, 1, 5, 3, 6, 4]"),
-                    test("только падение", "0", "[7, 6, 4, 3, 1]"),
-                    test("поздний рост", "2", "[2, 4, 1]"),
-                    test("один день", "0", "[5]")))
                 .build());
     }
 
