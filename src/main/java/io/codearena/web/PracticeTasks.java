@@ -1800,16 +1800,17 @@ final class PracticeTasks {
                 .build(),
 
             task("p-fizzbuzz", "FizzBuzz по порядку условий",
-                "Дано целое n >= 0. Верните список строк для чисел от 1 до n: для кратных и 3, и 5 — "
-                    + "\"FizzBuzz\", для кратных только 3 — \"Fizz\", только 5 — \"Buzz\", для остальных — "
-                    + "само число строкой. Для n <= 0 верните пустой список. Примеры: n = 3 → "
-                    + "[1, 2, Fizz]; n = 5 → [1, 2, Fizz, 4, Buzz].",
-                "List<String> fizzBuzz(int n)", "fizzBuzz", List.of("int"))
-                .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
-                    "List<String> fizzBuzz(int n)", "List.of()"))
-                .solution(solution("import java.util.ArrayList;\nimport java.util.List;", """
-                    public static List<String> fizzBuzz(int n) {
-                        List<String> result = new ArrayList<>();
+                "Список result уже создан и пуст — создавать его не нужно, добавьте в него ответ. "
+                    + "Для чисел от 1 до n добавьте в result: для кратных и 3, и 5 — \"FizzBuzz\", "
+                    + "для кратных только 3 — \"Fizz\", только 5 — \"Buzz\", для остальных — само число "
+                    + "строкой. Верните result. Для n <= 0 верните пустой result. Примеры: "
+                    + "result = [] и n = 3 → [1, 2, Fizz]; result = [] и n = 5 → [1, 2, Fizz, 4, Buzz].",
+                "List<String> fizzBuzz(List<String> result, int n)", "fizzBuzz",
+                List.of("List<String>", "int"))
+                .starterCode(starter("import java.util.List;",
+                    "List<String> fizzBuzz(List<String> result, int n)", "result"))
+                .solution(solution("import java.util.List;", """
+                    public static List<String> fizzBuzz(List<String> result, int n) {
                         for (int i = 1; i <= n; i++) {
                             if (i % 15 == 0) {
                                 result.add("FizzBuzz");
@@ -1825,11 +1826,11 @@ final class PracticeTasks {
                     }
                     """))
                 .tests(List.of(
-                    test("3", "[1, 2, Fizz]", "3"),
-                    test("5", "[1, 2, Fizz, 4, Buzz]", "5"),
+                    test("3", "[1, 2, Fizz]", "[]", "3"),
+                    test("5", "[1, 2, Fizz, 4, Buzz]", "[]", "5"),
                     test("15", "[1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz, Buzz, 11, Fizz, 13, 14, FizzBuzz]",
-                        "15"),
-                    test("ноль", "[]", "0")))
+                        "[]", "15"),
+                    test("ноль", "[]", "[]", "0")))
                 .build(),
 
             task("p-stream-find-first", "Stream: findFirst",

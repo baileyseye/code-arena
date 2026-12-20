@@ -69,40 +69,37 @@ final class StepSpecs16 {
         ));
 
         specs.put("algo-fizzbuzz", List.of(
-            new StepSpec("Обработать неположительное n", "Если n <= 0, верните пустой список. Для положительного n на этом шаге тоже верните пустой список List.of().", """
-                public static List<String> fizzBuzz(int n) {
+            new StepSpec("Обработать неположительное n", "Если n <= 0, верните result без изменений — он останется пустым. Для положительного n на этом шаге тоже верните result.", """
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    return List.of();
-                }
-                """),
-            new StepSpec("Создать список result", "Создайте изменяемый List<String> result = new ArrayList<>() для ответа по числам. Пока список пуст, верните его.", """
-                public static List<String> fizzBuzz(int n) {
-                    if (n <= 0) {
-                        return List.of();
-                    }
-                    List<String> result = new ArrayList<>();
                     return result;
                 }
                 """),
-            new StepSpec("Пройти числа от 1 до n", "Пройдите циклом for (int i = 1; i <= n; i++) все числа от 1 до n включительно. Тело цикла пока пустое, метод возвращает пустой result.", """
-                public static List<String> fizzBuzz(int n) {
+            new StepSpec("Подготовить result", "Список result уже передан параметром — создавать его не нужно. Пока просто верните его.", """
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    List<String> result = new ArrayList<>();
+                    return result;
+                }
+                """),
+            new StepSpec("Пройти числа от 1 до n", "Пройдите циклом for (int i = 1; i <= n; i++) все числа от 1 до n включительно. Тело цикла пока пустое, метод возвращает result.", """
+                public static List<String> fizzBuzz(List<String> result, int n) {
+                    if (n <= 0) {
+                        return result;
+                    }
                     for (int i = 1; i <= n; i++) {
                     }
                     return result;
                 }
                 """),
             new StepSpec("Добавлять FizzBuzz для кратных 15", "Первым проверяйте i % 15 == 0 и для таких чисел добавляйте в result строку \"FizzBuzz\". Верните result; остальные числа пока не обрабатываются.", """
-                public static List<String> fizzBuzz(int n) {
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    List<String> result = new ArrayList<>();
                     for (int i = 1; i <= n; i++) {
                         if (i % 15 == 0) {
                             result.add("FizzBuzz");
@@ -112,11 +109,10 @@ final class StepSpecs16 {
                 }
                 """),
             new StepSpec("Добавлять Fizz для кратных 3", "Иначе, если i % 3 == 0, добавляйте в result строку \"Fizz\". Верните result; кратные 5 и обычные числа пока пропускаются.", """
-                public static List<String> fizzBuzz(int n) {
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    List<String> result = new ArrayList<>();
                     for (int i = 1; i <= n; i++) {
                         if (i % 15 == 0) {
                             result.add("FizzBuzz");
@@ -128,11 +124,10 @@ final class StepSpecs16 {
                 }
                 """),
             new StepSpec("Добавлять Buzz для кратных 5", "Иначе, если i % 5 == 0, добавляйте в result строку \"Buzz\". Верните result; обычные числа пока не добавляются.", """
-                public static List<String> fizzBuzz(int n) {
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    List<String> result = new ArrayList<>();
                     for (int i = 1; i <= n; i++) {
                         if (i % 15 == 0) {
                             result.add("FizzBuzz");
@@ -146,11 +141,10 @@ final class StepSpecs16 {
                 }
                 """),
             new StepSpec("Добавлять обычные числа строкой", "В оставшемся случае добавляйте String.valueOf(i) — число строкой. После цикла верните result с полным ответом.", """
-                public static List<String> fizzBuzz(int n) {
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    List<String> result = new ArrayList<>();
                     for (int i = 1; i <= n; i++) {
                         if (i % 15 == 0) {
                             result.add("FizzBuzz");
@@ -165,12 +159,11 @@ final class StepSpecs16 {
                     return result;
                 }
                 """),
-            new StepSpec("Проверить итоговый result", "Финальная проверка: код цикла уже готов, убедитесь, что метод возвращает result с числами от 1 до n по порядку. Для неположительного n остаётся пустой список.", """
-                public static List<String> fizzBuzz(int n) {
+            new StepSpec("Проверить итоговый result", "Финальная проверка: код цикла уже готов, убедитесь, что метод возвращает result с числами от 1 до n по порядку. Для неположительного n result остаётся пустым.", """
+                public static List<String> fizzBuzz(List<String> result, int n) {
                     if (n <= 0) {
-                        return List.of();
+                        return result;
                     }
-                    List<String> result = new ArrayList<>();
                     for (int i = 1; i <= n; i++) {
                         if (i % 15 == 0) {
                             result.add("FizzBuzz");

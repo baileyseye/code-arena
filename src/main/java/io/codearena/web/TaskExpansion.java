@@ -149,14 +149,16 @@ final class TaskExpansion {
                 .build(),
 
             task("algo-fizzbuzz", "FizzBuzz", "Алгоритмы", "easy",
-                "List<String> fizzBuzz(int n)", "fizzBuzz", List.of("int"),
-                "Верните список от 1 до n, где вместо чисел, кратных 3, стоит Fizz, "
-                    + "кратных 5 — Buzz, а кратных и 3, и 5 — FizzBuzz.")
-                .starterCode(starter("import java.util.ArrayList;\nimport java.util.List;",
-                    "List<String> fizzBuzz(int n)", "List.of()"))
-                .solution(solution("import java.util.ArrayList;\nimport java.util.List;", """
-                    public static List<String> fizzBuzz(int n) {
-                        List<String> result = new ArrayList<>();
+                "List<String> fizzBuzz(List<String> result, int n)", "fizzBuzz", List.of("List<String>", "int"),
+                "Список result уже создан и пуст — создавать его не нужно, добавьте в него ответ. "
+                    + "Для чисел от 1 до n добавьте в result: для кратных 3 — \"Fizz\", для кратных 5 — "
+                    + "\"Buzz\", для кратных и 3, и 5 — \"FizzBuzz\", для остальных — само число строкой. "
+                    + "Верните result. Для n <= 0 верните пустой result. "
+                    + "Пример: result = [] и n = 5 → [1, 2, Fizz, 4, Buzz].")
+                .starterCode(starter("import java.util.List;",
+                    "List<String> fizzBuzz(List<String> result, int n)", "result"))
+                .solution(solution("import java.util.List;", """
+                    public static List<String> fizzBuzz(List<String> result, int n) {
                         for (int i = 1; i <= n; i++) {
                             if (i % 15 == 0) {
                                 result.add("FizzBuzz");
@@ -172,11 +174,11 @@ final class TaskExpansion {
                     }
                     """))
                 .tests(List.of(
-                    test("первые пять", "[1, 2, Fizz, 4, Buzz]", "5"),
+                    test("первые пять", "[1, 2, Fizz, 4, Buzz]", "[]", "5"),
                     test("до пятнадцати",
-                        "[1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz, Buzz, 11, Fizz, 13, 14, FizzBuzz]", "15"),
-                    test("один", "[1]", "1"),
-                    test("три", "[1, 2, Fizz]", "3")))
+                        "[1, 2, Fizz, 4, Buzz, Fizz, 7, 8, Fizz, Buzz, 11, Fizz, 13, 14, FizzBuzz]", "[]", "15"),
+                    test("один", "[1]", "[]", "1"),
+                    test("три", "[1, 2, Fizz]", "[]", "3")))
                 .build(),
 
             task("algo-sum-digits", "Сумма цифр", "Алгоритмы", "easy",
