@@ -1,8 +1,12 @@
 package io.codearena.web;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 import io.codearena.web.dto.TaskDef;
 import io.codearena.web.dto.TaskDef.TestCase;
 
@@ -13,6 +17,7 @@ import io.codearena.web.dto.TaskDef.TestCase;
 final class StepPracticeTasks {
 
     private static final String STEP_MARKER = "--step-";
+    private static final Pattern SENTENCE_SPLIT = Pattern.compile("(?<=[.!?])\\s+");
 
     private StepPracticeTasks() {
     }
@@ -113,11 +118,16 @@ final class StepPracticeTasks {
 
     private static String buildDescription(TaskDef parent, String stepText, StepSpec spec,
                                            int index, int total, List<TestCase> tests) {
+        String step = stepText.strip();
+        String details = uniqueSpecSentences(step, spec.description());
         StringBuilder sb = new StringBuilder();
         sb.append("Шаг ").append(index + 1).append(" из ").append(total)
             .append(" к задаче «").append(parent.getTitle()).append("».\n\n")
-            .append(stepText.strip()).append("\n\n")
-            .append(spec.description().strip()).append("\n\n")
+            .append(step);
+        if (!details.isEmpty()) {
+            sb.append("\n\n").append(details);
+        }
+        sb.append("\n\n")
             .append("Класс и сигнатура те же, что у большой задачи: `").append(parent.getSignature()).append("`. ")
             .append("В редактор уже подставлен код предыдущего шага");
         if (index > 0) {
@@ -133,10 +143,75 @@ final class StepPracticeTasks {
             int limit = Math.min(tests.size(), 4);
             for (int i = 0; i < limit; i++) {
                 TestCase test = tests.get(i);
-                sb.append("\n- ").append(String.join(" | ", test.getArgs()))
+                sb.append("\n- ").append(TaskBriefs.formatArgs(parent, test.getArgs()))
                     .append(" → ").append(test.getExpected());
             }
         }
         return sb.toString();
+    }
+
+    /**
+     * Убирает из описания шага предложения, которые повторяют текст шага из гайда.
+     * Так в практике не остаётся двух абзацев об одном и том же, но сохраняются
+     * детали этапа вроде требования вернуть заглушку.
+     */
+    private static String uniqueSpecSentences(String stepText, String specDescription) {
+        if (specDescription == null || specDescription.isBlank()) {
+            return "";
+        }
+        List<String> existing = new ArrayList<>(sentences(stepText));
+        List<String> kept = new ArrayList<>();
+        for (String sentence : sentences(specDescription)) {
+            if (!isDuplicateSentence(sentence, existing)) {
+                kept.add(sentence);
+                existing.add(sentence);
+            }
+        }
+        return String.join(" ", kept);
+    }
+
+    private static List<String> sentences(String text) {
+        List<String> result = new ArrayList<>();
+        if (text == null) {
+            return result;
+        }
+        for (String part : SENTENCE_SPLIT.split(text.trim())) {
+            String sentence = part.trim();
+            if (!sentence.isEmpty()) {
+                result.add(sentence);
+            }
+        }
+        return result;
+    }
+
+    private static boolean isDuplicateSentence(String sentence, List<String> existing) {
+        Set<String> tokens = tokens(sentence);
+        for (String other : existing) {
+            Set<String> otherTokens = tokens(other);
+            Set<String> intersection = new HashSet<>(tokens);
+            intersection.retainAll(otherTokens);
+            if (intersection.size() < 2) {
+                continue;
+            }
+            int minSize = Math.min(tokens.size(), otherTokens.size());
+            int unionSize = tokens.size() + otherTokens.size() - intersection.size();
+            double containment = (double) intersection.size() / minSize;
+            double jaccard = (double) intersection.size() / unionSize;
+            if (containment >= 0.45 || jaccard >= 0.25) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Set<String> tokens(String text) {
+        Set<String> result = new HashSet<>();
+        String normalized = text.toLowerCase(Locale.ROOT).replace('ё', 'е');
+        for (String word : normalized.split("[^a-zа-я0-9]+")) {
+            if (!word.isEmpty()) {
+                result.add(word.length() <= 4 ? word : word.substring(0, 4));
+            }
+        }
+        return result;
     }
 }

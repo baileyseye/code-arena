@@ -375,7 +375,7 @@ public class SpringValidator {
         }
 
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
-        String classpath = System.getProperty("java.class.path", "");
+        String classpath = RuntimeClasspath.forCompilation();
         boolean ok = COMPILER.getTask(null, null, diagnostics,
             List.of("-d", outDir.toString(), "-encoding", "UTF-8", "-classpath", classpath),
             null, sourceFiles).call();

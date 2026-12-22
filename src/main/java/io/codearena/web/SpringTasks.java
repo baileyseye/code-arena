@@ -1482,7 +1482,7 @@ final class SpringTasks {
         SPECS = build();
     }
 
-    private static String theoryFor(SpringSpec spec) {
+    static String theoryFor(SpringSpec spec) {
         String technique = spec.technique();
 
         if (technique.contains("@GetMapping")) {

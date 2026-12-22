@@ -7,8 +7,17 @@ const SOLVED_KEY = 'codearena.solved.v1';
 const PRACTICE_SOLVED_KEY = 'codearena.practice-solved.v1';
 const PRACTICE_CODES_KEY = 'codearena.practice-codes.v1';
 const DRAFTS_KEY = 'codearena.drafts.v1';
+const PROGRESS_KEY = 'codearena.progress.v1';
+const INTERVIEW_KEY = 'codearena.interview.v1';
+const LAST_KEY = 'codearena.last.v1';
+const DEFAULT_EMPTY_RESULTS_HTML = `
+    <span class="empty-icon" aria-hidden="true">▶</span>
+    <strong>Готовы проверить?</strong>
+    <p>Нажмите «Запустить» или <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Код скомпилируется и выполнится на сервере в изолированной песочнице.</p>`;
 const LEGACY_SOLVED_KEY = 'testingclass.solved.v1';
 const LEGACY_DRAFTS_KEY = 'testingclass.drafts.v1';
+const INTERVIEW_DURATIONS = [30, 45, 60];
+const INTERVIEW_TASKS_PER_CATEGORY = 3;
 
 const CATEGORY_META = {
     'Алгоритмы': { color: '#5eead4', glyph: 'λ' },
@@ -19,7 +28,8 @@ const CATEGORY_META = {
     'Деревья': { color: '#c8f65d', glyph: '⋔' },
     'SQL': { color: '#38bdf8', glyph: '≡' },
     'Spring': { color: '#6ee7b7', glyph: '✧' },
-    'LeetCode': { color: '#fbbf24', glyph: '◆' }
+    'LeetCode': { color: '#fbbf24', glyph: '◆' },
+    'Полезные объекты': { color: '#f97316', glyph: '⬡' }
 };
 
 const FALLBACK_COLORS = ['#f472b6', '#38bdf8', '#facc15', '#34d399'];
@@ -36,18 +46,27 @@ const storedSolved = readJSON(SOLVED_KEY, readJSON(LEGACY_SOLVED_KEY, []));
 const storedSolvedPractices = readJSON(PRACTICE_SOLVED_KEY, []);
 const storedPracticeCodes = readJSON(PRACTICE_CODES_KEY, {});
 const storedDrafts = readJSON(DRAFTS_KEY, readJSON(LEGACY_DRAFTS_KEY, {}));
+const storedProgress = readJSON(PROGRESS_KEY, {});
+const storedLast = readJSON(LAST_KEY, null);
 
 const state = {
     tasks: [],
     categories: [],
     category: null,
-    categoriesCollapsed: false,
+    catalogOpen: false,
     difficulty: 'all',
+    statusFilter: 'all',
     query: '',
+    lastPosition: storedLast && typeof storedLast === 'object' && !Array.isArray(storedLast)
+        ? storedLast
+        : null,
     activeTask: null,
     solved: new Set(Array.isArray(storedSolved)
         ? storedSolved.filter(id => typeof id === 'string')
         : []),
+    progress: storedProgress && typeof storedProgress === 'object' && !Array.isArray(storedProgress)
+        ? storedProgress
+        : {},
     solvedPractices: new Set(Array.isArray(storedSolvedPractices)
         ? storedSolvedPractices.filter(id => typeof id === 'string')
         : []),
@@ -60,13 +79,20 @@ const state = {
     practiceParentId: null,
     running: false,
     solutionCache: {},
-    lastSubmittedCode: null
+    lastSubmittedCode: null,
+    interview: null,
+    interviewSetupDuration: 45
 };
 
 let codeEditor = null;
 let suppressDraft = false;
 let draftTimer = null;
 let toastTimer = null;
+let interviewTimer = null;
+let progressSyncTimer = null;
+let progressSyncReady = false;
+let progressSyncInFlight = false;
+let progressSyncQueued = false;
 
 const els = {};
 
@@ -86,37 +112,74 @@ async function boot() {
         state.categories = categories;
         state.tasks = tasks;
 
+        const serverProgress = await loadProgressFromServer();
+        const serverHasProgress = hasProgressContent(serverProgress);
+        if (serverHasProgress) {
+            applyProgressPayload(serverProgress);
+        } else {
+            state.progress = normalizeProgressMap(state.progress);
+            state.practiceCodes = normalizeStringMap(state.practiceCodes);
+            state.drafts = normalizeStringMap(state.drafts);
+            state.solvedPractices = new Set([...state.solvedPractices].filter(id => typeof id === 'string'));
+        }
+
         const validIds = new Set(tasks.map(task => task.id));
         state.solved = new Set([...state.solved].filter(id => validIds.has(id)));
+        for (const id of Object.keys(state.progress)) {
+            if (!validIds.has(id)) {
+                delete state.progress[id];
+            }
+        }
         for (const id of Object.keys(state.drafts)) {
             if (!validIds.has(id) && !isPracticeId(id)) {
                 delete state.drafts[id];
             }
         }
-        persistSolved();
-        persistDrafts();
+        state.lastPosition = sanitizeLastPosition(state.lastPosition);
+        writeAllLocalCache();
+        progressSyncReady = true;
 
+        if (!serverHasProgress && hasProgressContent(gatherProgressPayload())) {
+            await saveProgressToServer();
+        }
+
+        state.interview = restoreInterviewFromStorage();
+        if (state.interview) {
+            startInterviewTimer();
+        }
+        applyInterviewLock(Boolean(state.interview));
         renderAll();
 
         await openFromHash();
     } catch (error) {
         console.error('Ошибка загрузки каталога:', error);
-        els.taskList.innerHTML = '<div class="list-empty">Сервер недоступен. Запустите приложение и обновите страницу.</div>';
+        if (els.catalogGrid) {
+            els.catalogGrid.innerHTML = '<div class="list-empty">Сервер недоступен. Запустите приложение и обновите страницу.</div>';
+        }
         showToast('Не удалось загрузить каталог задач. Проверьте, что сервер запущен.', 'error');
     }
 }
 
 function cacheElements() {
     els.welcome = document.getElementById('welcomeScreen');
+    els.catalogView = document.getElementById('catalogView');
     els.taskView = document.getElementById('taskView');
     els.breadcrumb = document.getElementById('breadcrumb');
     els.categoryList = document.getElementById('categoryList');
-    els.categoryOverview = document.getElementById('categoryOverview');
-    els.landingCategoryTags = document.getElementById('landingCategoryTags');
-    els.difficultyFilter = document.getElementById('difficultyFilter');
-    els.taskList = document.getElementById('taskList');
-    els.taskListEmpty = document.getElementById('taskListEmpty');
-    els.taskCountLabel = document.getElementById('taskCountLabel');
+    els.catalogTitle = document.getElementById('catalogTitle');
+    els.catalogSubtitle = document.getElementById('catalogSubtitle');
+    els.catalogStats = document.getElementById('catalogStats');
+    els.catalogDifficultyFilter = document.getElementById('catalogDifficultyFilter');
+    els.catalogStatusFilter = document.getElementById('catalogStatusFilter');
+    els.catalogGrid = document.getElementById('catalogGrid');
+    els.catalogEmpty = document.getElementById('catalogEmpty');
+    els.catalogClearBtn = document.getElementById('catalogClearBtn');
+    els.heroCatalogBtn = document.getElementById('heroCatalogBtn');
+    els.continueCard = document.getElementById('continueCard');
+    els.continueNote = document.getElementById('continueNote');
+    els.categoryProgressList = document.getElementById('categoryProgressList');
+    els.attentionList = document.getElementById('attentionList');
+    els.attentionNote = document.getElementById('attentionNote');
     els.suggestedTasks = document.getElementById('suggestedTasks');
     els.searchInput = document.getElementById('searchInput');
     els.progressRing = document.getElementById('progressRing');
@@ -183,6 +246,12 @@ function cacheElements() {
     els.emptyResults = document.getElementById('emptyResults');
     els.resultSummary = document.getElementById('resultSummary');
     els.resultProgressBar = document.getElementById('resultProgressBar');
+    els.resultsTabs = document.getElementById('resultsTabs');
+    els.resultsTabResult = document.getElementById('resultsTabResult');
+    els.resultsTabCompile = document.getElementById('resultsTabCompile');
+    els.compileErrorBadge = document.getElementById('compileErrorBadge');
+    els.compilePanel = document.getElementById('compilePanel');
+    els.resultPanel = document.getElementById('resultPanel');
     els.nextTaskBar = document.getElementById('nextTaskBar');
     els.nextTaskBtn = document.getElementById('nextTaskBtn');
     els.skipTaskBtn = document.getElementById('skipTaskBtn');
@@ -191,19 +260,72 @@ function cacheElements() {
     els.sidebarOverlay = document.getElementById('sidebarOverlay');
     els.toast = document.getElementById('toast');
     els.clearFiltersBtn = document.getElementById('clearFiltersBtn');
-    els.clearSearchBtn = document.getElementById('clearSearchBtn');
-    els.landingScrollCue = document.getElementById('landingScrollCue');
+    els.interviewBtn = document.getElementById('interviewBtn');
+    els.interviewBtnLabel = document.getElementById('interviewBtnLabel');
+    els.heroInterviewBtn = document.getElementById('heroInterviewBtn');
+    els.interviewModal = document.getElementById('interviewModal');
+    els.interviewModalTitle = document.getElementById('interviewModalTitle');
+    els.interviewModalBody = document.getElementById('interviewModalBody');
+    els.interviewBar = document.getElementById('interviewBar');
+    els.interviewBarProgress = document.getElementById('interviewBarProgress');
+    els.interviewBarCategory = document.getElementById('interviewBarCategory');
+    els.interviewBarTimer = document.getElementById('interviewBarTimer');
 }
 
 function bindEvents() {
-    els.welcome.addEventListener('scroll', updateLandingScrollCue, { passive: true });
-    updateLandingScrollCue();
-
     document.getElementById('randomBtn').addEventListener('click', openRandomTask);
     document.getElementById('heroRandomBtn').addEventListener('click', openRandomTask);
-    document.getElementById('heroStartBtn').addEventListener('click', openEasyTask);
+    if (els.heroCatalogBtn) {
+        els.heroCatalogBtn.addEventListener('click', () => showCatalog(null));
+    }
+    els.interviewBtn.addEventListener('click', handleInterviewEntry);
+    els.continueCard.addEventListener('click', handleContinueCardClick);
+    els.categoryProgressList.addEventListener('click', event => {
+        const row = event.target.closest('[data-category]');
+        if (row) {
+            selectCategory(row.dataset.category || null);
+        }
+    });
+    els.attentionList.addEventListener('click', event => {
+        const taskRow = event.target.closest('[data-task-id]');
+        if (taskRow) {
+            const task = state.tasks.find(item => item.id === taskRow.dataset.taskId);
+            if (task) {
+                clearFilters(false);
+                state.catalogOpen = false;
+                showTask(task);
+            }
+            return;
+        }
+        const statusLink = event.target.closest('[data-status-link]');
+        if (statusLink) {
+            showCatalog(null, { status: statusLink.dataset.statusLink });
+        }
+    });
+    els.resultsTabs.addEventListener('click', event => {
+        const tab = event.target.closest('[data-results-tab]');
+        if (tab) {
+            setResultsTab(tab.dataset.resultsTab);
+        }
+    });
+    if (els.heroInterviewBtn) {
+        els.heroInterviewBtn.addEventListener('click', handleInterviewEntry);
+    }
+    if (els.interviewModal) {
+        els.interviewModal.addEventListener('click', handleInterviewModalClick);
+    }
+    els.guideBlock.addEventListener('toggle', () => {
+        if (els.guideBlock.open) {
+            markHintUsed(1);
+        }
+    });
     document.getElementById('brandHome').addEventListener('click', event => {
         event.preventDefault();
+        if (isInterviewSessionActive()) {
+            showToast('Собеседование ещё идёт. Завершите его или продолжите текущую задачу.', 'info');
+            resumeInterview();
+            return;
+        }
         goHome();
     });
 
@@ -224,9 +346,9 @@ function bindEvents() {
     });
 
     els.categoryList.addEventListener('click', event => {
-        if (event.target.closest('[data-expand-categories]')) {
-            state.categoriesCollapsed = false;
-            renderCategories();
+        if (isInterviewSessionActive()) {
+            showToast('Сейчас идёт собеседование. Доступны только задачи сессии.', 'info');
+            resumeInterview();
             return;
         }
         const row = event.target.closest('[data-category]');
@@ -235,31 +357,25 @@ function bindEvents() {
         }
     });
 
-    els.categoryOverview.addEventListener('click', event => {
-        const card = event.target.closest('[data-category]');
-        if (card) {
-            openCategory(card.dataset.category);
-        }
-    });
-
-    els.landingCategoryTags.addEventListener('click', event => {
-        const tag = event.target.closest('[data-landing-category]');
-        if (tag) {
-            openCategory(tag.dataset.landingCategory);
-        }
-    });
-
-    els.difficultyFilter.addEventListener('click', event => {
+    els.catalogDifficultyFilter.addEventListener('click', event => {
         const chip = event.target.closest('[data-difficulty]');
         if (!chip) {
             return;
         }
         state.difficulty = chip.dataset.difficulty;
-        renderDifficultyFilter();
-        renderTaskList();
+        renderCatalog();
     });
 
-    els.taskList.addEventListener('click', event => {
+    els.catalogStatusFilter.addEventListener('click', event => {
+        const chip = event.target.closest('[data-status]');
+        if (!chip) {
+            return;
+        }
+        state.statusFilter = chip.dataset.status;
+        renderCatalog();
+    });
+
+    els.catalogGrid.addEventListener('click', event => {
         const row = event.target.closest('[data-task-id]');
         if (!row) {
             return;
@@ -270,6 +386,14 @@ function bindEvents() {
         }
     });
 
+    els.catalogClearBtn.addEventListener('click', () => {
+        state.difficulty = 'all';
+        state.statusFilter = 'all';
+        state.query = '';
+        els.searchInput.value = '';
+        renderCatalog();
+    });
+
     els.suggestedTasks.addEventListener('click', event => {
         const row = event.target.closest('[data-task-id]');
         if (!row) {
@@ -277,7 +401,8 @@ function bindEvents() {
         }
         const task = state.tasks.find(item => item.id === row.dataset.taskId);
         if (task) {
-            clearFilters();
+            clearFilters(false);
+            state.catalogOpen = false;
             showTask(task);
         }
     });
@@ -297,24 +422,35 @@ function bindEvents() {
         }
         const categoryCrumb = event.target.closest('[data-category-crumb]');
         if (categoryCrumb) {
-            state.category = categoryCrumb.dataset.categoryCrumb;
-            state.difficulty = 'all';
-            renderCategories();
-            renderDifficultyFilter();
-            renderTaskList();
-            goHome();
+            showCatalog(categoryCrumb.dataset.categoryCrumb);
         }
     });
 
-    els.clearFiltersBtn.addEventListener('click', () => clearFilters());
-    els.clearSearchBtn.addEventListener('click', () => clearFilters());
+    els.clearFiltersBtn.addEventListener('click', () => {
+        clearFilters();
+        if (state.catalogOpen) {
+            renderCatalog();
+        }
+    });
 
     els.searchInput.addEventListener('input', () => {
+        if (isInterviewSessionActive()) {
+            els.searchInput.value = state.query;
+            return;
+        }
         clearTimeout(els.searchInput._timer);
         els.searchInput._timer = setTimeout(() => {
-            state.query = els.searchInput.value.trim();
-            renderDifficultyFilter();
-            renderTaskList();
+            const query = els.searchInput.value.trim();
+            state.query = query;
+            if (!state.catalogOpen) {
+                if (query) {
+                    showCatalog(state.category, { keepDifficulty: false, fromSearch: true });
+                } else if (!els.welcome.hidden) {
+                    renderCategories();
+                }
+            } else {
+                renderCatalog();
+            }
         }, 140);
     });
 
@@ -323,8 +459,10 @@ function bindEvents() {
             event.stopPropagation();
             els.searchInput.value = '';
             state.query = '';
-            renderDifficultyFilter();
-            renderTaskList();
+            if (state.catalogOpen) {
+                state.difficulty = 'all';
+                renderCatalog();
+            }
             els.searchInput.blur();
         }
     });
@@ -348,16 +486,12 @@ function bindEvents() {
     document.addEventListener('keydown', handleGlobalKeydown);
     window.addEventListener('hashchange', openFromHash);
     window.addEventListener('popstate', openFromHistory);
-}
-
-function updateLandingScrollCue() {
-    if (!els.landingScrollCue || !els.welcome) {
-        return;
-    }
-    const hidden = els.welcome.scrollTop > 24;
-    els.landingScrollCue.classList.toggle('is-hidden', hidden);
-    els.landingScrollCue.setAttribute('aria-hidden', hidden ? 'true' : 'false');
-    els.landingScrollCue.tabIndex = hidden ? -1 : 0;
+    window.addEventListener('pagehide', flushProgressSync);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            flushProgressSync();
+        }
+    });
 }
 
 function readTaskIdFromHash() {
@@ -371,10 +505,27 @@ function readTaskIdFromHash() {
     }
 }
 
+function readCatalogFromHash() {
+    if (!location.hash.startsWith('#category=')) {
+        return undefined;
+    }
+    try {
+        const value = decodeURIComponent(location.hash.slice('#category='.length));
+        return value === '' || value === 'all' ? null : value;
+    } catch (error) {
+        return undefined;
+    }
+}
+
 async function openFromHash() {
+    const category = readCatalogFromHash();
+    if (category !== undefined) {
+        showCatalog(category, { skipHistory: true });
+        return;
+    }
     const id = readTaskIdFromHash();
     if (!id) {
-        if (state.activeTask) {
+        if (state.activeTask || state.catalogOpen) {
             goHome({ skipHistory: true });
         } else if (!history.state) {
             history.replaceState({ view: 'home' }, '', location.pathname + location.search);
@@ -386,9 +537,12 @@ async function openFromHash() {
         return;
     }
 
-    const parentId = history.state && history.state.practiceParentId
-        ? history.state.practiceParentId
-        : state.practiceParentId;
+    const entry = history.state || {};
+    if (entry.catalogOpen) {
+        state.catalogOpen = true;
+        state.category = entry.category || null;
+    }
+    const parentId = entry.practiceParentId ? entry.practiceParentId : state.practiceParentId;
     await openTaskById(id, parentId, { replaceHistory: true });
 }
 
@@ -398,11 +552,17 @@ async function openFromHistory(event) {
         if (state.activeTask && state.activeTask.id === entry.taskId) {
             return;
         }
+        state.catalogOpen = Boolean(entry.catalogOpen);
+        state.category = state.catalogOpen ? (entry.category || null) : null;
         await openTaskById(entry.taskId, entry.practiceParentId || null, { skipHistory: true });
         return;
     }
+    if (entry && entry.view === 'catalog') {
+        showCatalog(entry.category || null, { skipHistory: true });
+        return;
+    }
 
-    if (state.activeTask) {
+    if (state.activeTask || state.catalogOpen) {
         goHome({ skipHistory: true });
     }
 }
@@ -423,6 +583,15 @@ async function openTaskById(id, parentId, options = {}) {
 }
 
 function handleGlobalKeydown(event) {
+    const interviewModalOpen = els.interviewModal && !els.interviewModal.hidden;
+    if (interviewModalOpen) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeInterviewModal();
+        }
+        return;
+    }
+
     const modalOpen = els.solutionModal && !els.solutionModal.hidden;
     if (modalOpen) {
         if (event.key === 'Escape') {
@@ -439,9 +608,14 @@ function handleGlobalKeydown(event) {
     }
 
     const typing = isTyping();
+    const interviewActive = isInterviewSessionActive();
 
     if (event.key === '/' && !typing) {
         event.preventDefault();
+        if (interviewActive) {
+            showToast('Во время собеседования поиск недоступен.', 'info');
+            return;
+        }
         els.searchInput.focus();
         return;
     }
@@ -458,7 +632,12 @@ function handleGlobalKeydown(event) {
             closeSidebar();
             return;
         }
-        if (!typing && state.activeTask) {
+        if (!typing && (state.activeTask || state.catalogOpen)) {
+            if (interviewActive) {
+                showToast('Собеседование ещё идёт. Завершите его или продолжите текущую задачу.', 'info');
+                resumeInterview();
+                return;
+            }
             goHome();
         }
     }
@@ -504,20 +683,569 @@ function writeJSON(key, value) {
     }
 }
 
+function normalizeStringMap(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return {};
+    }
+    const result = {};
+    for (const [key, entry] of Object.entries(value)) {
+        if (typeof entry === 'string') {
+            result[key] = entry;
+        }
+    }
+    return result;
+}
+
+function normalizeProgressMap(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return {};
+    }
+    const result = {};
+    for (const [id, entry] of Object.entries(value)) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+            continue;
+        }
+        result[id] = {
+            hints: Number.isFinite(Number(entry.hints)) ? Math.max(0, Math.min(3, Number(entry.hints))) : 0,
+            errors: Boolean(entry.errors)
+        };
+    }
+    return result;
+}
+
+function gatherProgressPayload() {
+    return {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        solved: [...state.solved],
+        progress: state.progress,
+        solvedPractices: [...state.solvedPractices],
+        practiceCodes: state.practiceCodes,
+        drafts: state.drafts,
+        lastPosition: state.lastPosition
+    };
+}
+
+function hasProgressContent(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return false;
+    }
+    return (Array.isArray(data.solved) && data.solved.length > 0)
+        || (data.progress && typeof data.progress === 'object' && Object.keys(data.progress).length > 0)
+        || (Array.isArray(data.solvedPractices) && data.solvedPractices.length > 0)
+        || (data.practiceCodes && typeof data.practiceCodes === 'object' && Object.keys(data.practiceCodes).length > 0)
+        || (data.drafts && typeof data.drafts === 'object' && Object.keys(data.drafts).length > 0)
+        || Boolean(data.lastPosition);
+}
+
+function applyProgressPayload(payload) {
+    state.solved = new Set(Array.isArray(payload.solved)
+        ? payload.solved.filter(id => typeof id === 'string')
+        : []);
+    state.progress = normalizeProgressMap(payload.progress);
+    state.solvedPractices = new Set(Array.isArray(payload.solvedPractices)
+        ? payload.solvedPractices.filter(id => typeof id === 'string')
+        : []);
+    state.practiceCodes = normalizeStringMap(payload.practiceCodes);
+    state.drafts = normalizeStringMap(payload.drafts);
+    state.lastPosition = payload.lastPosition && typeof payload.lastPosition === 'object'
+        && !Array.isArray(payload.lastPosition)
+        ? payload.lastPosition
+        : null;
+}
+
+async function loadProgressFromServer() {
+    try {
+        const response = await fetch(`${API}/progress`, { cache: 'no-store' });
+        if (!response.ok) {
+            return null;
+        }
+        const data = await response.json();
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+async function saveProgressToServer() {
+    if (progressSyncInFlight) {
+        progressSyncQueued = true;
+        return;
+    }
+    progressSyncInFlight = true;
+    try {
+        const response = await fetch(`${API}/progress`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(gatherProgressPayload())
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+    } catch (error) {
+        console.warn('Не удалось сохранить прогресс в файл, остаётся локальная копия:', error);
+    } finally {
+        progressSyncInFlight = false;
+        if (progressSyncQueued) {
+            progressSyncQueued = false;
+            scheduleProgressSync(150);
+        }
+    }
+}
+
+function scheduleProgressSync(delay = 600) {
+    if (!progressSyncReady) {
+        return;
+    }
+    clearTimeout(progressSyncTimer);
+    progressSyncTimer = setTimeout(() => {
+        progressSyncTimer = null;
+        saveProgressToServer();
+    }, delay);
+}
+
+function flushProgressSync() {
+    if (!progressSyncReady) {
+        return;
+    }
+    if (progressSyncTimer) {
+        clearTimeout(progressSyncTimer);
+        progressSyncTimer = null;
+    }
+    const payload = JSON.stringify(gatherProgressPayload());
+    if (payload.length < 60_000 && navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: 'application/json' });
+        if (navigator.sendBeacon(`${API}/progress`, blob)) {
+            return;
+        }
+    }
+    fetch(`${API}/progress`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true
+    }).catch(() => {});
+}
+
+function writeAllLocalCache() {
+    writeJSON(SOLVED_KEY, [...state.solved]);
+    writeJSON(PROGRESS_KEY, state.progress);
+    writeJSON(PRACTICE_SOLVED_KEY, [...state.solvedPractices]);
+    writeJSON(PRACTICE_CODES_KEY, state.practiceCodes);
+    writeJSON(DRAFTS_KEY, state.drafts);
+    if (state.lastPosition) {
+        writeJSON(LAST_KEY, state.lastPosition);
+    } else {
+        try {
+            localStorage.removeItem(LAST_KEY);
+        } catch (error) {
+            // localStorage может быть недоступен.
+        }
+    }
+}
+
 function persistSolved() {
     writeJSON(SOLVED_KEY, [...state.solved]);
+    scheduleProgressSync();
 }
 
 function persistSolvedPractices() {
     writeJSON(PRACTICE_SOLVED_KEY, [...state.solvedPractices]);
+    scheduleProgressSync();
 }
 
 function persistDrafts() {
     writeJSON(DRAFTS_KEY, state.drafts);
+    scheduleProgressSync();
 }
 
 function persistPracticeCodes() {
     writeJSON(PRACTICE_CODES_KEY, state.practiceCodes);
+    scheduleProgressSync();
+}
+
+function persistProgress() {
+    writeJSON(PROGRESS_KEY, state.progress);
+    scheduleProgressSync();
+}
+
+function ensureProgressEntry(id) {
+    if (!state.progress[id] || typeof state.progress[id] !== 'object') {
+        state.progress[id] = { hints: 0, errors: false };
+    }
+    if (!Number.isFinite(Number(state.progress[id].hints))) {
+        state.progress[id].hints = 0;
+    }
+    return state.progress[id];
+}
+
+function markHintUsed(level) {
+    const task = state.activeTask;
+    if (!task || !isCatalogTask(task) || isInterviewTask(task) || state.solved.has(task.id)) {
+        return;
+    }
+    const entry = ensureProgressEntry(task.id);
+    if (level > Number(entry.hints || 0)) {
+        entry.hints = level;
+        persistProgress();
+    }
+}
+
+function markTaskError(task) {
+    if (!task || !isCatalogTask(task) || state.solved.has(task.id)) {
+        return;
+    }
+    const entry = ensureProgressEntry(task.id);
+    if (!entry.errors) {
+        entry.errors = true;
+        persistProgress();
+    }
+}
+
+function taskStatus(task) {
+    if (!task || !state.solved.has(task.id)) {
+        return 'unsolved';
+    }
+    const entry = state.progress[task.id];
+    if (entry && entry.errors) {
+        return 'errors';
+    }
+    if (entry && Number(entry.hints) > 0) {
+        return 'hints';
+    }
+    return 'clean';
+}
+
+function taskStatusLabel(task) {
+    const status = taskStatus(task);
+    const entry = state.progress[task.id] || {};
+    if (status === 'clean') {
+        return 'решено без подсказок и ошибок';
+    }
+    if (status === 'hints') {
+        return 'решено с подсказками';
+    }
+    if (status === 'errors') {
+        return Number(entry.hints) > 0
+            ? 'решено с подсказками и ошибками'
+            : 'решено с ошибками';
+    }
+    return '';
+}
+
+function taskStatusShortLabel(task) {
+    const status = taskStatus(task);
+    if (status === 'clean') {
+        return '✓';
+    }
+    if (status === 'hints') {
+        return '◆';
+    }
+    if (status === 'errors') {
+        return '!';
+    }
+    return '';
+}
+
+function updateTaskSolvedBadge(task) {
+    if (!els.taskSolvedBadge) {
+        return;
+    }
+    const status = taskStatus(task);
+    if (status === 'unsolved') {
+        els.taskSolvedBadge.hidden = true;
+        els.taskSolvedBadge.className = 'solved-badge';
+        return;
+    }
+    els.taskSolvedBadge.hidden = false;
+    els.taskSolvedBadge.className = `solved-badge solved-badge-${status}`;
+    els.taskSolvedBadge.textContent = taskStatusLabel(task);
+    els.taskSolvedBadge.title = taskStatusLabel(task);
+}
+
+function sanitizeLastPosition(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return null;
+    }
+    const taskId = raw.taskId && state.tasks.some(task => task.id === raw.taskId) ? raw.taskId : null;
+    const category = raw.category && state.categories.includes(raw.category) ? raw.category : null;
+    if (!taskId && !category) {
+        return null;
+    }
+    return { taskId, category, updatedAt: Number(raw.updatedAt) || Date.now() };
+}
+
+function persistLastPosition() {
+    if (!state.lastPosition) {
+        try {
+            localStorage.removeItem(LAST_KEY);
+        } catch (error) {
+            // localStorage может быть недоступен.
+        }
+        scheduleProgressSync();
+        return;
+    }
+    writeJSON(LAST_KEY, state.lastPosition);
+    scheduleProgressSync();
+}
+
+function rememberPosition(partial) {
+    const current = state.lastPosition || {};
+    state.lastPosition = {
+        taskId: partial.taskId !== undefined ? partial.taskId : (current.taskId || null),
+        category: partial.category !== undefined ? partial.category : (current.category || null),
+        updatedAt: Date.now()
+    };
+    persistLastPosition();
+}
+
+function findNextUnsolvedInCategory(category, afterTaskId = null) {
+    const pool = state.tasks.filter(task => task.category === category);
+    if (!pool.length) {
+        return null;
+    }
+    let start = 0;
+    if (afterTaskId) {
+        const index = pool.findIndex(task => task.id === afterTaskId);
+        if (index >= 0) {
+            start = index + 1;
+        }
+    }
+    for (let i = start; i < pool.length; i++) {
+        if (!state.solved.has(pool[i].id)) {
+            return pool[i];
+        }
+    }
+    for (let i = 0; i < start; i++) {
+        if (!state.solved.has(pool[i].id)) {
+            return pool[i];
+        }
+    }
+    return null;
+}
+
+function pickNextTask() {
+    const unsolved = state.tasks.filter(task => !state.solved.has(task.id));
+    if (!unsolved.length) {
+        return null;
+    }
+    const categoryStats = state.categories
+        .map(category => {
+            const pool = state.tasks.filter(task => task.category === category);
+            const solved = pool.filter(task => state.solved.has(task.id)).length;
+            return { category, pool, solved, ratio: pool.length ? solved / pool.length : 1 };
+        })
+        .filter(item => item.pool.some(task => !state.solved.has(task.id)));
+    if (categoryStats.length) {
+        categoryStats.sort((first, second) =>
+            first.ratio - second.ratio || first.solved - second.solved
+            || first.category.localeCompare(second.category, 'ru'));
+        const pool = categoryStats[0].pool
+            .filter(task => !state.solved.has(task.id))
+            .sort((first, second) =>
+                (DIFFICULTY_RANK[first.difficulty] ?? 9) - (DIFFICULTY_RANK[second.difficulty] ?? 9)
+                || first.title.localeCompare(second.title, 'ru'));
+        if (pool.length) {
+            return pool[0];
+        }
+    }
+    return unsolved[0];
+}
+
+function resolveContinueTarget() {
+    const last = state.lastPosition;
+    if (last && last.taskId) {
+        const task = state.tasks.find(item => item.id === last.taskId);
+        if (task) {
+            if (!state.solved.has(task.id)) {
+                return { task, note: 'последняя открытая задача' };
+            }
+            const next = findNextUnsolvedInCategory(task.category, task.id);
+            if (next) {
+                return { task: next, note: `следующая в категории «${task.category}»` };
+            }
+            return { category: task.category, note: 'категория пройдена — откройте список' };
+        }
+    }
+    if (last && last.category) {
+        const next = findNextUnsolvedInCategory(last.category);
+        if (next) {
+            return { task: next, note: `продолжение в категории «${last.category}»` };
+        }
+        return { category: last.category, note: 'категория пройдена' };
+    }
+    const next = pickNextTask();
+    if (next) {
+        return { task: next, note: 'подобрано по вашему прогрессу' };
+    }
+    return null;
+}
+
+function continueLearning() {
+    if (isInterviewSessionActive()) {
+        resumeInterview();
+        return;
+    }
+    const target = resolveContinueTarget();
+    if (!target) {
+        showCatalog(null);
+        return;
+    }
+    if (target.task) {
+        clearFilters(false);
+        state.catalogOpen = false;
+        showTask(target.task);
+        return;
+    }
+    if (target.category) {
+        showCatalog(target.category);
+        return;
+    }
+    showCatalog(null);
+}
+
+function handleContinueCardClick(event) {
+    const taskButton = event.target.closest('[data-continue-task]');
+    if (taskButton) {
+        const task = state.tasks.find(item => item.id === taskButton.dataset.continueTask);
+        if (task) {
+            clearFilters(false);
+            state.catalogOpen = false;
+            showTask(task);
+        }
+        return;
+    }
+    const categoryButton = event.target.closest('[data-continue-category]');
+    if (categoryButton) {
+        showCatalog(categoryButton.dataset.continueCategory);
+        return;
+    }
+    if (event.target.closest('[data-continue-catalog]')) {
+        showCatalog(null);
+    }
+}
+
+function renderDashboard() {
+    if (!els.continueCard || !els.categoryProgressList || !els.attentionList) {
+        return;
+    }
+    const target = resolveContinueTarget();
+    if (!target) {
+        els.continueNote.textContent = 'всё решено';
+        els.continueCard.innerHTML = `
+            <div class="continue-empty">
+                <strong>Все задачи решены</strong>
+                <span>Можно повторить задачи с ошибками или пройти собеседование.</span>
+                <button type="button" class="btn btn-secondary" data-continue-catalog>Открыть каталог</button>
+            </div>`;
+    } else if (target.task) {
+        const task = target.task;
+        const categoryMeta = metaForCategory(task.category);
+        const difficulty = metaForDifficulty(task.difficulty);
+        const status = taskStatus(task);
+        const isResume = !state.solved.has(task.id);
+        els.continueNote.textContent = target.note;
+        els.continueCard.innerHTML = `
+            <div class="continue-task">
+                <div class="continue-meta">
+                    <span class="catalog-card-cat" style="--cat: ${categoryMeta.color}">
+                        <span class="catalog-card-glyph">${categoryMeta.glyph}</span>
+                        ${escapeHtml(task.category)}
+                    </span>
+                    <span class="badge badge-difficulty" style="--diff: ${difficulty.color}">${difficulty.label}</span>
+                    ${status !== 'unsolved'
+                        ? `<span class="catalog-card-status ${status}">${escapeHtml(taskStatusShortLabel(task))} ${escapeHtml(taskStatusLabel(task).replace(/^решено\s+/i, ''))}</span>`
+                        : ''}
+                </div>
+                <strong class="continue-title">${escapeHtml(task.title)}</strong>
+                <p class="continue-desc">${escapeHtml(taskSummary(task))}</p>
+                <button type="button" class="btn btn-primary continue-action" data-continue-task="${escapeHtml(task.id)}">
+                    ${isResume ? 'Продолжить задачу' : 'Открыть задачу'} <span aria-hidden="true">→</span>
+                </button>
+            </div>`;
+    } else {
+        const categoryMeta = metaForCategory(target.category);
+        els.continueNote.textContent = target.note;
+        els.continueCard.innerHTML = `
+            <div class="continue-task">
+                <div class="continue-meta">
+                    <span class="catalog-card-cat" style="--cat: ${categoryMeta.color}">
+                        <span class="catalog-card-glyph">${categoryMeta.glyph}</span>
+                        ${escapeHtml(target.category)}
+                    </span>
+                </div>
+                <strong class="continue-title">${escapeHtml(target.category)}</strong>
+                <p class="continue-desc">Все задачи категории решены. Откройте список, чтобы повторить или выбрать следующую категорию.</p>
+                <button type="button" class="btn btn-secondary continue-action" data-continue-category="${escapeHtml(target.category)}">
+                    Открыть категорию <span aria-hidden="true">→</span>
+                </button>
+            </div>`;
+    }
+
+    els.categoryProgressList.innerHTML = state.categories.map(category => {
+        const meta = metaForCategory(category);
+        const tasks = state.tasks.filter(task => task.category === category);
+        const solved = tasks.filter(task => state.solved.has(task.id)).length;
+        const percent = tasks.length ? Math.round((solved / tasks.length) * 100) : 0;
+        return `
+            <button type="button" class="category-progress-row" data-category="${escapeHtml(category)}">
+                <span class="cat-icon" style="--cat: ${meta.color}">${meta.glyph}</span>
+                <span class="category-progress-main">
+                    <span class="category-progress-name">${escapeHtml(category)}</span>
+                    <span class="category-progress-bar"><span style="width: ${percent}%; --cat: ${meta.color}"></span></span>
+                </span>
+                <span class="category-progress-count">${solved} / ${tasks.length}</span>
+            </button>`;
+    }).join('');
+
+    const statusTotals = { clean: 0, hints: 0, errors: 0 };
+    for (const task of state.tasks) {
+        if (!state.solved.has(task.id)) {
+            continue;
+        }
+        const status = taskStatus(task);
+        if (Object.prototype.hasOwnProperty.call(statusTotals, status)) {
+            statusTotals[status]++;
+        }
+    }
+    const summary = `
+        <div class="attention-summary">
+            <span class="attention-summary-item clean">✓ ${statusTotals.clean} без подсказок</span>
+            <span class="attention-summary-item hints">◆ ${statusTotals.hints} с подсказками</span>
+            <span class="attention-summary-item errors">! ${statusTotals.errors} с ошибками</span>
+        </div>`;
+    const attention = state.tasks
+        .filter(task => state.solved.has(task.id)
+            && (Boolean(state.progress[task.id]?.errors) || Number(state.progress[task.id]?.hints) > 0))
+        .map(task => ({ task, status: taskStatus(task) }))
+        .sort((first, second) =>
+            (first.status === 'errors' ? 0 : 1) - (second.status === 'errors' ? 0 : 1)
+            || first.task.title.localeCompare(second.task.title, 'ru'));
+    els.attentionNote.textContent = attention.length ? `${attention.length} шт.` : 'пока чисто';
+    if (!attention.length) {
+        els.attentionList.innerHTML = `
+            ${summary}
+            <div class="attention-empty">
+                Пока нет решённых задач с ошибками или подсказками — это хороший знак.
+            </div>`;
+    } else {
+        const rows = attention.slice(0, 5).map(({ task, status }) => `
+            <button type="button" class="attention-row status-${status}" data-task-id="${escapeHtml(task.id)}">
+                <span class="attention-status">${taskStatusShortLabel(task)}</span>
+                <span class="attention-main">
+                    <span class="attention-title">${escapeHtml(task.title)}</span>
+                    <span class="attention-meta">${escapeHtml(task.category)} · ${escapeHtml(taskStatusLabel(task))}</span>
+                </span>
+                <span class="attention-arrow" aria-hidden="true">→</span>
+            </button>`).join('');
+        els.attentionList.innerHTML = `
+            ${summary}
+            <div class="attention-rows">${rows}</div>
+            <div class="attention-actions">
+                <button type="button" class="link-btn" data-status-link="errors">Все с ошибками</button>
+                <button type="button" class="link-btn" data-status-link="hints">Все с подсказками</button>
+            </div>`;
+    }
 }
 
 function isPracticeId(id) {
@@ -555,11 +1283,15 @@ function getBaseFilteredTasks() {
 }
 
 function getFilteredTasks() {
-    const base = getBaseFilteredTasks();
-    if (state.difficulty === 'all') {
-        return base;
-    }
-    return base.filter(task => task.difficulty === state.difficulty);
+    return getBaseFilteredTasks().filter(task => {
+        if (state.difficulty !== 'all' && task.difficulty !== state.difficulty) {
+            return false;
+        }
+        if (state.statusFilter !== 'all' && taskStatus(task) !== state.statusFilter) {
+            return false;
+        }
+        return true;
+    });
 }
 
 function getVisibleTaskOrder() {
@@ -572,6 +1304,18 @@ function getVisibleTaskOrder() {
 
 function findNextTask() {
     if (!state.activeTask) {
+        return null;
+    }
+    if (state.interview && isInterviewTask(state.activeTask)) {
+        const ids = state.interview.taskIds;
+        const currentIndex = ids.indexOf(state.activeTask.id);
+        for (let offset = 1; offset <= ids.length; offset++) {
+            const candidateId = ids[(currentIndex + offset) % ids.length];
+            const candidate = state.tasks.find(task => task.id === candidateId);
+            if (candidate && candidate.id !== state.activeTask.id && !state.solved.has(candidate.id)) {
+                return candidate;
+            }
+        }
         return null;
     }
     const ordered = getVisibleTaskOrder();
@@ -611,6 +1355,10 @@ function openNextTask() {
     const next = findNextTask();
     if (next) {
         showTask(next);
+        return;
+    }
+    if (isInterviewSessionActive()) {
+        showToast('Других нерешённых задач в сессии нет — завершите собеседование.', 'info');
     }
 }
 
@@ -625,6 +1373,18 @@ function escapeHtml(value) {
         '"': '&quot;',
         "'": '&#39;'
     }[char]));
+}
+
+function formatRichText(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    let escaped = escapeHtml(String(value));
+    escaped = escaped.replace(/```([\s\S]*?)```/g,
+        (_, code) => `<pre class="inline-code-block"><code>${code.trim()}</code></pre>`);
+    escaped = escaped.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+    escaped = escaped.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    return escaped;
 }
 
 function displayValue(value) {
@@ -649,34 +1409,16 @@ function renderEmptyShell() {
 
 function renderAll() {
     renderCategories();
-    renderDifficultyFilter();
-    renderTaskList();
-    renderOverview();
+    renderCatalog();
+    renderDashboard();
     renderSuggestions();
     renderStats();
     renderProgress();
     renderBreadcrumb(null);
-}
-
-function renderLandingTags() {
-    if (!els.landingCategoryTags) {
-        return;
-    }
-    els.landingCategoryTags.innerHTML = state.categories.map(category => {
-        const meta = metaForCategory(category);
-        const count = state.tasks.filter(task => task.category === category).length;
-        return `
-            <button type="button" class="landing-tag" data-landing-category="${escapeHtml(category)}"
-                    style="--cat: ${meta.color}">
-                <span>${meta.glyph}</span>
-                ${escapeHtml(category)}
-                <b>${count}</b>
-            </button>`;
-    }).join('');
+    updateInterviewTrigger();
 }
 
 function renderStats() {
-    renderLandingTags();
     els.statTasks.textContent = state.tasks.length;
     els.statCategories.textContent = state.categories.length;
     els.statTests.textContent = state.tasks.reduce((sum, task) => sum + (task.testsCount || 0), 0);
@@ -703,21 +1445,6 @@ function renderProgress() {
 }
 
 function renderCategories() {
-    const scroller = document.querySelector('.sidebar-scroll');
-    if (scroller) {
-        scroller.classList.toggle('categories-collapsed', state.categoriesCollapsed);
-    }
-
-    if (state.categoriesCollapsed) {
-        const activeName = state.category || 'Все задачи';
-        els.categoryList.innerHTML = `
-            <button type="button" class="category-expand-btn" data-expand-categories>
-                <span>Развернуть</span>
-                <span class="category-expand-current">${escapeHtml(activeName)}</span>
-            </button>`;
-        return;
-    }
-
     const rows = [{
         category: null,
         name: 'Все задачи',
@@ -738,7 +1465,7 @@ function renderCategories() {
     }
 
     els.categoryList.innerHTML = rows.map(row => {
-        const active = state.category === row.category;
+        const active = state.category === row.category && (state.catalogOpen || Boolean(state.activeTask));
         return `
             <button type="button" class="category-row ${active ? 'active' : ''}" aria-pressed="${active}"
                     data-category="${escapeHtml(row.category || '')}">
@@ -749,7 +1476,7 @@ function renderCategories() {
     }).join('');
 }
 
-function renderDifficultyFilter() {
+function renderCatalogDifficultyFilter() {
     const base = getBaseFilteredTasks();
     const counts = {
         all: base.length,
@@ -765,93 +1492,117 @@ function renderDifficultyFilter() {
         { key: 'hard', label: 'Сложно' }
     ];
 
-    els.difficultyFilter.innerHTML = chips.map(chip => `
+    els.catalogDifficultyFilter.innerHTML = chips.map(chip => `
         <button type="button" class="diff-chip ${state.difficulty === chip.key ? 'active' : ''}"
                 aria-pressed="${state.difficulty === chip.key}" data-difficulty="${chip.key}">
             ${chip.label}<span class="chip-count">${counts[chip.key]}</span>
         </button>`).join('');
 }
 
-function renderTaskList() {
-    const tasks = getFilteredTasks();
-    const total = state.tasks.length;
-
-    els.taskCountLabel.textContent = tasks.length === total
-        ? String(total)
-        : `${tasks.length} / ${total}`;
-
-    if (!tasks.length) {
-        els.taskList.hidden = true;
-        els.taskList.innerHTML = '';
-        els.taskListEmpty.hidden = false;
-        if (els.nextTaskBar) {
-            els.nextTaskBar.hidden = true;
+function renderCatalogStatusFilter() {
+    const base = getBaseFilteredTasks();
+    const statusCounts = {
+        all: base.length,
+        unsolved: 0,
+        clean: 0,
+        hints: 0,
+        errors: 0
+    };
+    for (const task of base) {
+        const status = taskStatus(task);
+        if (Object.prototype.hasOwnProperty.call(statusCounts, status)) {
+            statusCounts[status]++;
         }
-        return;
     }
-
-    els.taskList.hidden = false;
-    els.taskListEmpty.hidden = true;
-
-    if (state.category) {
-        els.taskList.innerHTML = tasks.map(taskRowHtml).join('');
-        if (state.activeTask) {
-            updateNextTaskButton(state.activeTask);
-        }
-        return;
-    }
-
-    els.taskList.innerHTML = state.categories.map(category => {
-        const group = tasks.filter(task => task.category === category);
-        if (!group.length) {
-            return '';
-        }
-        return `
-            <div class="task-group">
-                <div class="task-group-head">
-                    <span>${escapeHtml(category)}</span>
-                    <span>${group.length}</span>
-                </div>
-                ${group.map(taskRowHtml).join('')}
-            </div>`;
-    }).join('');
-
-    if (state.activeTask) {
-        updateNextTaskButton(state.activeTask);
-    }
+    const chips = [
+        { key: 'all', label: 'Все' },
+        { key: 'unsolved', label: 'Не решено' },
+        { key: 'clean', label: 'Без подсказок' },
+        { key: 'hints', label: 'С подсказками' },
+        { key: 'errors', label: 'С ошибками' }
+    ];
+    els.catalogStatusFilter.innerHTML = chips.map(chip => `
+        <button type="button" class="diff-chip ${state.statusFilter === chip.key ? 'active' : ''}"
+                aria-pressed="${state.statusFilter === chip.key}" data-status="${chip.key}">
+            ${chip.label}<span class="chip-count">${statusCounts[chip.key]}</span>
+        </button>`).join('');
 }
 
-function taskRowHtml(task) {
+function renderCatalog() {
+    if (!els.catalogView) {
+        return;
+    }
+    renderCatalogDifficultyFilter();
+    renderCatalogStatusFilter();
+
+    const base = getBaseFilteredTasks();
+    const tasks = getFilteredTasks();
+    const categoryTasks = state.tasks.filter(task => !state.category || task.category === state.category);
+    const solvedInCategory = categoryTasks.filter(task => state.solved.has(task.id)).length;
+
+    els.catalogTitle.textContent = state.category || 'Все задачи';
+    els.catalogSubtitle.textContent = state.category
+        ? `Задачи категории «${state.category}»: условие, сложность, тесты и статус прохождения.`
+        : 'Все задачи тренажёра. Выберите категорию слева или отфильтруйте список по сложности и статусу.';
+    els.catalogStats.innerHTML = `
+        <span class="catalog-stat">
+            <strong>${tasks.length}</strong>
+            <small>${tasks.length === base.length ? 'задач' : `из ${base.length}`}</small>
+        </span>
+        <span class="catalog-stat">
+            <strong>${solvedInCategory} / ${categoryTasks.length}</strong>
+            <small>решено${state.category ? ' в категории' : ''}</small>
+        </span>`;
+
+    if (!tasks.length) {
+        els.catalogGrid.hidden = true;
+        els.catalogGrid.innerHTML = '';
+        els.catalogEmpty.hidden = false;
+        return;
+    }
+
+    els.catalogGrid.hidden = false;
+    els.catalogEmpty.hidden = true;
+    els.catalogGrid.innerHTML = tasks.map(catalogCardHtml).join('');
+}
+
+function catalogCardHtml(task) {
     const difficulty = metaForDifficulty(task.difficulty);
-    const solved = state.solved.has(task.id);
-    const active = state.activeTask && state.activeTask.id === task.id;
+    const categoryMeta = metaForCategory(task.category);
+    const status = taskStatus(task);
+    const statusLabel = taskStatusLabel(task).replace(/^решено\s+/i, '');
+    const statusHtml = status === 'unsolved'
+        ? '<span class="catalog-card-status unsolved">не решено</span>'
+        : `<span class="catalog-card-status ${status}">${escapeHtml(taskStatusShortLabel(task))} ${escapeHtml(statusLabel)}</span>`;
     return `
-        <button type="button" class="task-row ${active ? 'active' : ''} ${solved ? 'solved' : ''}"
-                ${active ? 'aria-current="true"' : ''} data-task-id="${escapeHtml(task.id)}">
-            <span class="task-diff-dot" style="--diff: ${difficulty.color}"></span>
-            <span class="task-name">${escapeHtml(task.title)}</span>
-            ${solved ? '<span class="task-check" title="решено">✓</span>' : ''}
+        <button type="button" class="catalog-card ${status === 'unsolved' ? '' : 'status-' + status}"
+                data-task-id="${escapeHtml(task.id)}">
+            <span class="catalog-card-top">
+                <span class="catalog-card-cat" style="--cat: ${categoryMeta.color}">
+                    <span class="catalog-card-glyph">${categoryMeta.glyph}</span>
+                    ${escapeHtml(task.category)}
+                </span>
+                <span class="catalog-card-badges">
+                    <span class="badge badge-difficulty" style="--diff: ${difficulty.color}">${difficulty.label}</span>
+                    ${statusHtml}
+                </span>
+            </span>
+            <span class="catalog-card-title">${escapeHtml(task.title)}</span>
+            <span class="catalog-card-desc">${escapeHtml(taskSummary(task))}</span>
+            <span class="catalog-card-foot">
+                <span class="catalog-card-meta">${task.testsCount || 0} тест-кейсов</span>
+                <span class="catalog-card-open">Открыть <span aria-hidden="true">→</span></span>
+            </span>
         </button>`;
 }
 
-function renderOverview() {
-    els.categoryOverview.innerHTML = state.categories.map(category => {
-        const meta = metaForCategory(category);
-        const tasks = state.tasks.filter(task => task.category === category);
-        const solved = tasks.filter(task => state.solved.has(task.id)).length;
-        const percent = tasks.length ? Math.round((solved / tasks.length) * 100) : 0;
-
-        return `
-            <button type="button" class="cat-card" data-category="${escapeHtml(category)}"
-                    style="--cat: ${meta.color}" aria-label="Открыть категорию ${escapeHtml(category)}">
-                <span class="cat-card-top">
-                    <span class="cat-glyph">${meta.glyph}</span>
-                    <span class="cat-card-count">${solved} / ${tasks.length}</span>
-                </span>
-                <span class="cat-card-name">${escapeHtml(category)}</span>
-                <span class="mini-progress"><span style="width: ${percent}%"></span></span>
-            </button>`;
-    }).join('');
+function taskSummary(task) {
+    const raw = String(task.description || '').split(/\n\s*\n/)[0] || '';
+    const clean = raw.replace(/`/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= 190) {
+        return clean;
+    }
+    return clean.slice(0, 187).replace(/\s+\S*$/, '') + '…';
 }
 
 function renderSuggestions() {
@@ -910,32 +1661,76 @@ function chooseSuggestions(limit) {
 // =====================================================================
 
 function selectCategory(category) {
-    state.category = state.category === category ? null : category;
-    state.categoriesCollapsed = true;
-    renderCategories();
-    renderDifficultyFilter();
-    renderTaskList();
+    showCatalog(category);
 }
 
-function openCategory(category) {
-    state.category = category;
-    state.categoriesCollapsed = true;
-    state.difficulty = 'all';
-    state.query = '';
-    els.searchInput.value = '';
-    renderCategories();
-    renderDifficultyFilter();
-    renderTaskList();
-
-    const firstTask = state.tasks.find(task => task.category === category && task.difficulty === 'easy')
-        || state.tasks.find(task => task.category === category);
-
-    if (firstTask) {
-        showTask(firstTask);
+function showCatalog(category, options = {}) {
+    if (isInterviewSessionActive()) {
+        showToast('Сейчас идёт собеседование. Доступны только задачи сессии.', 'info');
+        resumeInterview();
+        return;
     }
+    flushDraft();
+    const nextCategory = category || null;
+    state.category = nextCategory;
+    if (!options.keepDifficulty) {
+        state.difficulty = 'all';
+    }
+    if (!options.keepStatus) {
+        state.statusFilter = options.status || 'all';
+    }
+    state.catalogOpen = true;
+    state.activeTask = null;
+    state.practiceParentId = null;
+    if (els.solutionModal) {
+        els.solutionModal.hidden = true;
+    }
+    if (nextCategory) {
+        const lastTaskId = state.lastPosition && state.lastPosition.taskId
+            && state.tasks.find(task => task.id === state.lastPosition.taskId)?.category === nextCategory
+            ? state.lastPosition.taskId
+            : null;
+        rememberPosition({ taskId: lastTaskId, category: nextCategory });
+    }
+    els.welcome.hidden = true;
+    els.taskView.hidden = true;
+    els.catalogView.hidden = false;
+    renderCategories();
+    renderCatalog();
+    renderCatalogBreadcrumb();
+    closeSidebar();
+    syncCatalogHistory(nextCategory, options);
+    els.catalogView.scrollTop = 0;
+}
+
+function renderCatalogBreadcrumb() {
+    els.breadcrumb.innerHTML = `
+        <span class="crumb-link" data-home>Каталог</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-current">${escapeHtml(state.category || 'Все задачи')}</span>`;
+}
+
+function syncCatalogHistory(category, options = {}) {
+    if (options.skipHistory) {
+        return;
+    }
+    const hash = `#category=${encodeURIComponent(category || 'all')}`;
+    const entry = { view: 'catalog', category: category || null };
+    if (options.replaceHistory
+        || (history.state && history.state.view === 'catalog'
+            && history.state.category === (category || null) && location.hash === hash)) {
+        history.replaceState(entry, '', hash);
+        return;
+    }
+    history.pushState(entry, '', hash);
 }
 
 function openRandomTask() {
+    if (isInterviewSessionActive()) {
+        showToast('Во время собеседования доступны только задачи сессии.', 'info');
+        resumeInterview();
+        return;
+    }
     if (!state.tasks.length) {
         return;
     }
@@ -946,7 +1741,8 @@ function openRandomTask() {
     if (!task) {
         return;
     }
-    clearFilters();
+    clearFilters(false);
+    state.catalogOpen = false;
     showTask(task);
 }
 
@@ -957,21 +1753,23 @@ function openEasyTask() {
     if (!task) {
         return;
     }
-    clearFilters();
+    clearFilters(false);
+    state.catalogOpen = false;
     showTask(task);
 }
 
 function clearFilters(render = true) {
     state.category = null;
-    state.categoriesCollapsed = false;
     state.difficulty = 'all';
+    state.statusFilter = 'all';
     state.query = '';
     els.searchInput.value = '';
 
     if (render) {
         renderCategories();
-        renderDifficultyFilter();
-        renderTaskList();
+        if (state.catalogOpen) {
+            renderCatalog();
+        }
     }
 }
 
@@ -1111,7 +1909,12 @@ function showTask(task, options = {}) {
 
     state.activeTask = task;
 
+    if (!isPractice) {
+        rememberPosition({ taskId: task.id, category: task.category });
+    }
+
     els.welcome.hidden = true;
+    els.catalogView.hidden = true;
     els.taskView.hidden = false;
 
     renderBreadcrumb(task);
@@ -1129,9 +1932,28 @@ function showTask(task, options = {}) {
     const taskSolved = isPractice
         ? state.solvedPractices.has(task.id)
         : state.solved.has(task.id);
-    els.taskSolvedBadge.hidden = !taskSolved;
-    els.backBtn.textContent = state.practiceParentId ? '← К задаче' : '← Каталог';
-    els.backBtn.title = state.practiceParentId ? 'Вернуться к задаче' : 'Вернуться в каталог';
+    if (isPractice) {
+        els.taskSolvedBadge.hidden = !taskSolved;
+        els.taskSolvedBadge.className = 'solved-badge';
+        els.taskSolvedBadge.textContent = '✓ решено';
+        els.taskSolvedBadge.title = 'решено';
+    } else {
+        updateTaskSolvedBadge(task);
+    }
+    const interviewTask = isInterviewTask(task);
+    els.backBtn.hidden = interviewTask;
+    if (!interviewTask) {
+        if (state.practiceParentId) {
+            els.backBtn.textContent = '← К задаче';
+            els.backBtn.title = 'Вернуться к задаче';
+        } else if (state.catalogOpen) {
+            els.backBtn.textContent = '← К задачам';
+            els.backBtn.title = 'Вернуться к списку задач';
+        } else {
+            els.backBtn.textContent = '← Каталог';
+            els.backBtn.title = 'Вернуться на главную';
+        }
+    }
     els.taskTestsHint.textContent = `${task.testsCount || 0} тест-кейсов`;
 
     const language = String(task.language || '').toLowerCase();
@@ -1144,14 +1966,20 @@ function showTask(task, options = {}) {
     els.taskSqlSetupCode.textContent = isSql ? (task.setupSql || '') : '';
 
     renderSignature(task.signature);
-    els.taskDescription.textContent = task.description || '';
+    els.taskDescription.innerHTML = formatRichText(task.description || '');
     els.theoryBlock.hidden = !task.theory;
-    els.taskTheory.textContent = task.theory || '';
+    els.taskTheory.innerHTML = formatRichText(task.theory || '');
     state.lastSubmittedCode = null;
     resetGuide();
     renderGuide(task);
     resetSolutionBlock();
+    if (isInterviewTask(task)) {
+        els.solutionBlock.hidden = true;
+        els.solutionModal.hidden = true;
+    }
     renderExamples(task);
+    updateInterviewBar();
+    updateInterviewTrigger();
 
     initEditorIfNeeded();
 
@@ -1181,11 +2009,7 @@ function showTask(task, options = {}) {
     resetResults();
     updateNextTaskButton(task);
     updateStepNavigationButtons(task);
-    renderTaskList();
     closeSidebar();
-
-    revealActiveTaskRow();
-    requestAnimationFrame(revealActiveTaskRow);
 }
 
 function syncTaskHistory(task, options) {
@@ -1197,7 +2021,9 @@ function syncTaskHistory(task, options) {
     const entry = {
         view: 'task',
         taskId: task.id,
-        practiceParentId: state.practiceParentId || null
+        practiceParentId: state.practiceParentId || null,
+        catalogOpen: state.catalogOpen,
+        category: state.category || null
     };
 
     if (options.replaceHistory
@@ -1207,29 +2033,6 @@ function syncTaskHistory(task, options) {
     }
 
     history.pushState(entry, '', hash);
-}
-
-function revealActiveTaskRow() {
-    const activeRow = els.taskList.querySelector('.task-row.active');
-    const scroller = document.querySelector('.sidebar-scroll');
-    const sticky = document.querySelector('.side-section:first-child');
-    if (!activeRow || !scroller) {
-        return;
-    }
-
-    const scrollerRect = scroller.getBoundingClientRect();
-    const stickyBottom = sticky ? sticky.getBoundingClientRect().bottom : scrollerRect.top;
-    const rowRect = activeRow.getBoundingClientRect();
-    const visibleTop = stickyBottom + 6;
-    const visibleBottom = scrollerRect.bottom - 6;
-
-    if (rowRect.top >= visibleTop && rowRect.bottom <= visibleBottom) {
-        return;
-    }
-
-    const rowCenter = rowRect.top + rowRect.height / 2;
-    const targetCenter = (visibleTop + visibleBottom) / 2;
-    scroller.scrollTop = Math.max(0, scroller.scrollTop + rowCenter - targetCenter);
 }
 
 function renderSignature(signature) {
@@ -1254,6 +2057,7 @@ function resetGuide() {
 }
 
 function revealPatternHint() {
+    markHintUsed(2);
     els.hintPattern.hidden = false;
     els.hintPatternAction.hidden = true;
     els.hintStepsAction.hidden = false;
@@ -1261,6 +2065,7 @@ function revealPatternHint() {
 }
 
 function revealStepsHint() {
+    markHintUsed(3);
     els.hintSteps.hidden = false;
     els.hintStepsAction.hidden = true;
     els.hintLevelLabel.textContent = '3 из 3';
@@ -1294,6 +2099,10 @@ async function toggleSolution() {
     if (!state.activeTask) {
         return;
     }
+    if (isInterviewTask(state.activeTask)) {
+        showToast('В режиме собеседования разбор и эталон недоступны.', 'info');
+        return;
+    }
     if (els.solutionModal && !els.solutionModal.hidden) {
         closeSolutionModal();
         return;
@@ -1313,6 +2122,10 @@ async function showSolution() {
     if (!task) {
         return;
     }
+    if (isInterviewTask(task)) {
+        showToast('В режиме собеседования разбор и эталон недоступны.', 'info');
+        return;
+    }
     try {
         const solution = await fetchSolution(task);
         if (!state.activeTask || state.activeTask.id !== task.id) {
@@ -1320,7 +2133,7 @@ async function showSolution() {
         }
         els.solutionComplexity.textContent = solution.complexity ? `Сложность: ${solution.complexity}` : '';
         els.solutionComplexity.hidden = !solution.complexity;
-        els.solutionAlternativeText.textContent = solution.alternative || '';
+        els.solutionAlternativeText.innerHTML = formatRichText(solution.alternative || '');
         const language = String(task.language || '').toLowerCase() === 'sql' ? 'sql' : 'java';
         const userCode = state.lastSubmittedCode !== null
             ? state.lastSubmittedCode
@@ -1362,6 +2175,11 @@ function setHighlightedCode(element, code, language) {
 }
 
 function renderGuide(task) {
+    if (isInterviewTask(task)) {
+        els.guideBlock.hidden = true;
+        els.guideBlock.open = false;
+        return;
+    }
     const steps = Array.isArray(task.steps) ? task.steps : [];
     const hasGuide = Boolean(task.direction || task.explanation || steps.length);
     els.guideBlock.hidden = !hasGuide;
@@ -1369,11 +2187,11 @@ function renderGuide(task) {
         return;
     }
 
-    els.taskDirection.textContent = task.direction
-        || 'Сначала разберите примеры вручную и сформулируйте, какие данные нужно хранить по ходу решения.';
+    els.taskDirection.innerHTML = formatRichText(task.direction
+        || 'Сначала разберите примеры вручную и сформулируйте, какие данные нужно хранить по ходу решения.');
     els.taskTechnique.textContent = task.technique || '';
     els.taskTechnique.hidden = !task.technique;
-    els.taskExplanation.textContent = task.explanation || '';
+    els.taskExplanation.innerHTML = formatRichText(task.explanation || '');
 
     const practices = Array.isArray(task.practices) ? task.practices : [];
     const practiceByStep = new Map(practices.map(link => [Number(link.step), link]));
@@ -1393,7 +2211,7 @@ function renderGuide(task) {
                 <span class="practice-btn-icon" aria-hidden="true">${done ? '✓' : '▶'}</span>
                 ${done ? 'Пройдено' : 'Практика'} · шаг ${stepIndex + 1}: ${escapeHtml(practice.title || '')}
             </button>` : '';
-        return `<li class="${done ? 'is-completed' : ''}"><span class="sr-only">${done ? 'Шаг пройден. ' : ''}</span>${escapeHtml(step)}${button ? `<div class="practice-buttons">${button}</div>` : ''}</li>`;
+        return `<li class="${done ? 'is-completed' : ''}"><span class="sr-only">${done ? 'Шаг пройден. ' : ''}</span>${formatRichText(step)}${button ? `<div class="practice-buttons">${button}</div>` : ''}</li>`;
     }).join('');
 
     if (els.taskStepsProgress) {
@@ -1466,16 +2284,31 @@ function goBack() {
             return;
         }
     }
+    if (state.catalogOpen) {
+        showCatalog(state.category, { replaceHistory: true });
+        return;
+    }
     goHome();
 }
 
 function goHome(options = {}) {
+    if (isInterviewSessionActive() && state.activeTask && isInterviewTask(state.activeTask) && !options.force) {
+        showToast('Собеседование ещё идёт. Завершите его или продолжите текущую задачу.', 'info');
+        resumeInterview();
+        return;
+    }
     flushDraft();
     const wasActive = Boolean(state.activeTask);
+    const hadCatalog = state.catalogOpen;
     state.activeTask = null;
     state.practiceParentId = null;
+    state.catalogOpen = false;
+    state.category = null;
+    state.difficulty = 'all';
+    state.query = '';
+    els.searchInput.value = '';
     els.backBtn.textContent = '← Каталог';
-    els.backBtn.title = 'Вернуться в каталог';
+    els.backBtn.title = 'Вернуться на главную';
     if (els.prevStepBtn) {
         els.prevStepBtn.hidden = true;
     }
@@ -1485,10 +2318,13 @@ function goHome(options = {}) {
     if (els.solutionModal) {
         els.solutionModal.hidden = true;
     }
+    els.backBtn.hidden = false;
     els.taskView.hidden = true;
+    els.catalogView.hidden = true;
     els.welcome.hidden = false;
+    renderCategories();
+    renderDashboard();
     renderBreadcrumb(null);
-    renderTaskList();
     closeSidebar();
 
     const url = location.pathname + location.search;
@@ -1498,7 +2334,7 @@ function goHome(options = {}) {
         }
         return;
     }
-    if (wasActive || location.hash) {
+    if (wasActive || hadCatalog || location.hash) {
         history.pushState({ view: 'home' }, '', url);
     } else {
         history.replaceState({ view: 'home' }, '', url);
@@ -1506,11 +2342,15 @@ function goHome(options = {}) {
 }
 
 function resetResults() {
-    els.compileErrors.hidden = true;
-    els.compileErrors.innerHTML = '';
+    setResultsTab('result');
+    els.compilePanel.hidden = true;
+    els.compileErrors.innerHTML = '<div class="compile-empty">Ошибок компиляции нет.</div>';
+    els.compileErrorBadge.hidden = true;
+    els.compileErrorBadge.textContent = '';
     els.testResults.hidden = true;
     els.testResults.innerHTML = '';
     els.emptyResults.hidden = false;
+    els.emptyResults.innerHTML = DEFAULT_EMPTY_RESULTS_HTML;
     if (els.nextTaskBar) {
         els.nextTaskBar.hidden = true;
         els.nextTaskTitle.textContent = '';
@@ -1519,6 +2359,17 @@ function resetResults() {
     els.resultSummary.className = 'result-summary';
     els.resultProgressBar.style.width = '0%';
     els.resultProgressBar.className = '';
+}
+
+function setResultsTab(tab) {
+    const compile = tab === 'compile';
+    els.compilePanel.hidden = !compile;
+    els.resultPanel.hidden = compile;
+    for (const button of [els.resultsTabResult, els.resultsTabCompile]) {
+        const active = button.dataset.resultsTab === tab;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
 }
 
 // =====================================================================
@@ -1531,9 +2382,9 @@ function initEditorIfNeeded() {
     }
 
     if (typeof ace === 'undefined') {
-        showToast('Ace Editor не загрузился. Для подсветки нужен доступ к CDN.', 'error');
+        showToast('Ace Editor не загрузился. Проверьте файлы в static/vendor/ace.', 'error');
         document.getElementById('codeEditor').innerHTML =
-            '<div class="list-empty">Редактор недоступен: не удалось загрузить Ace с CDN.</div>';
+            '<div class="list-empty">Редактор недоступен: не удалось загрузить локальный Ace.</div>';
         return;
     }
 
@@ -1685,6 +2536,7 @@ function handleResult(task, result) {
 
     const allPassed = result.total > 0 && result.passed === result.total;
     if (!allPassed) {
+        markTaskError(task);
         const failed = Math.max(0, result.total - result.passed);
         showToast(`Не прошло тестов: ${failed} из ${result.total}.`, 'error');
         return;
@@ -1699,6 +2551,8 @@ function handleResult(task, result) {
         state.practiceCodes[task.id] = state.lastSubmittedCode;
         persistPracticeCodes();
         els.taskSolvedBadge.hidden = false;
+        els.taskSolvedBadge.className = 'solved-badge';
+        els.taskSolvedBadge.textContent = '✓ решено';
         celebrate();
         showToast(firstTime
             ? 'Практика пройдена — прогресс шагов обновлён.'
@@ -1707,29 +2561,47 @@ function handleResult(task, result) {
     }
 
     const firstTime = !state.solved.has(task.id);
+    const entry = ensureProgressEntry(task.id);
     state.solved.add(task.id);
     persistSolved();
+    persistProgress();
 
-    els.taskSolvedBadge.hidden = false;
+    updateTaskSolvedBadge(task);
     renderProgress();
     renderStats();
+    renderDashboard();
     renderCategories();
-    renderTaskList();
-    renderOverview();
+    if (state.catalogOpen) {
+        renderCatalog();
+    }
     renderSuggestions();
     updateNextTaskButton(task);
+    updateInterviewBar();
 
     if (firstTime) {
         celebrate();
-        showToast('Принято! Задача решена.', 'success');
+        const status = taskStatus(task);
+        const message = status === 'clean'
+            ? 'Принято! Задача решена без подсказок и ошибок.'
+            : (status === 'hints' && Number(entry.hints) > 0 && !entry.errors
+                ? 'Принято! Задача решена с подсказками.'
+                : 'Принято! Задача решена, но по пути были ошибки.');
+        showToast(message, 'success');
     } else {
         showToast('Все тесты пройдены.', 'success');
+    }
+
+    if (state.interview && isInterviewTask(task)
+        && state.interview.taskIds.every(id => state.solved.has(id))) {
+        window.setTimeout(() => {
+            if (state.interview && state.interview.taskIds.every(id => state.solved.has(id))) {
+                finishInterview(false);
+            }
+        }, 450);
     }
 }
 
 function renderResults(result) {
-    els.emptyResults.hidden = true;
-
     const total = Number(result.total) || 0;
     const passed = Number(result.passed) || 0;
     const compiled = Boolean(result.compiled);
@@ -1738,18 +2610,31 @@ function renderResults(result) {
     els.resultSummary.className = 'result-summary';
 
     if (!compiled) {
+        const errors = Array.isArray(result.compileErrors) ? result.compileErrors : [];
+        els.emptyResults.hidden = true;
         els.resultSummary.textContent = 'ошибка компиляции';
         els.resultSummary.classList.add('err');
         els.resultProgressBar.style.width = '100%';
         els.resultProgressBar.className = 'err';
         els.testResults.hidden = true;
         els.testResults.innerHTML = '';
-        renderCompileErrors(result.compileErrors || []);
+        els.emptyResults.hidden = false;
+        els.emptyResults.innerHTML = `
+            <span class="empty-icon" aria-hidden="true">⨯</span>
+            <strong>Компиляция не прошла</strong>
+            <p>Исправьте ошибки во вкладке «Компиляция» и запустите снова.</p>`;
+        renderCompileErrors(errors);
+        els.compileErrorBadge.hidden = errors.length === 0;
+        els.compileErrorBadge.textContent = errors.length ? String(errors.length) : '';
+        setResultsTab('compile');
         return;
     }
 
-    els.compileErrors.hidden = true;
-    els.compileErrors.innerHTML = '';
+    els.compileErrors.innerHTML = '<div class="compile-empty">Ошибок компиляции нет.</div>';
+    els.compileErrorBadge.hidden = true;
+    els.compileErrorBadge.textContent = '';
+    setResultsTab('result');
+    els.emptyResults.hidden = true;
     els.testResults.hidden = false;
 
     const percent = total ? Math.round((passed / total) * 100) : 0;
@@ -1760,15 +2645,33 @@ function renderResults(result) {
     els.resultSummary.classList.add(allPassed ? 'ok' : (passed === 0 ? 'err' : 'warn'));
 
     const tests = Array.isArray(result.results) ? result.results : [];
-    els.testResults.innerHTML = tests.map(testCardHtml).join('');
+    const failed = tests.filter(test => !test.passed);
+    const passedTests = tests.filter(test => test.passed);
+    const passedGroup = passedTests.length
+        ? `<details class="test-passed-group">
+                <summary>
+                    <span class="status-icon">✓</span>
+                    <span>Пройдено ${passedTests.length} из ${tests.length}</span>
+                    <span class="test-passed-hint">показать</span>
+                </summary>
+                <div class="test-passed-list">${passedTests.map(testCardHtml).join('')}</div>
+            </details>`
+        : '';
+    els.testResults.innerHTML = failed.map(testCardHtml).join('') + passedGroup;
 }
 
 function renderCompileErrors(errors) {
-    els.compileErrors.hidden = false;
     const items = errors.length
         ? errors.map(error => `<div class="compile-error-item">${escapeHtml(error)}</div>`).join('')
         : '<div class="compile-error-item">Компилятор не вернул подробностей.</div>';
     els.compileErrors.innerHTML = `<div class="compile-errors-title">⨯ компиляция</div>${items}`;
+}
+
+function diffPair(expected, actual) {
+    return {
+        expected: escapeHtml(displayValue(expected)),
+        actual: escapeHtml(displayValue(actual))
+    };
 }
 
 function testCardHtml(test) {
@@ -1799,18 +2702,21 @@ function testCardHtml(test) {
     }
 
     if (!passed) {
-        if (isSql) {
+        if (test.expected !== null && test.expected !== undefined) {
+            const diff = diffPair(test.expected, test.actual);
             details += `
-        <div class="test-io">
-            <span class="test-io-label">Получено</span>
-            <code class="bad">${escapeHtml(displayValue(test.actual))}</code>
+        <div class="test-diff-grid">
+            <div class="test-diff-col expected">
+                <span class="test-io-label">Ожидалось</span>
+                <code class="ok">${diff.expected}</code>
+            </div>
+            <div class="test-diff-col actual">
+                <span class="test-io-label">Получено</span>
+                <code class="bad">${diff.actual}</code>
+            </div>
         </div>`;
         } else {
             details += `
-        <div class="test-io">
-            <span class="test-io-label">Ожидалось</span>
-            <code class="ok">${escapeHtml(displayValue(test.expected))}</code>
-        </div>
         <div class="test-io">
             <span class="test-io-label">Получено</span>
             <code class="bad">${escapeHtml(displayValue(test.actual))}</code>
@@ -1831,6 +2737,409 @@ function testCardHtml(test) {
             </div>
             ${details}
         </article>`;
+}
+
+// =====================================================================
+// Interview mode
+// =====================================================================
+
+function isInterviewTask(task) {
+    return Boolean(task) && Boolean(state.interview) && Array.isArray(state.interview.taskIds)
+        && state.interview.taskIds.includes(task.id);
+}
+
+function isInterviewSessionActive() {
+    return Boolean(state.interview && state.interview.active);
+}
+
+function applyInterviewLock(active) {
+    document.body.classList.toggle('interview-session', active);
+    if (els.searchInput) {
+        els.searchInput.disabled = active;
+        if (active) {
+            els.searchInput.blur();
+        }
+    }
+    const randomBtn = document.getElementById('randomBtn');
+    if (randomBtn) {
+        randomBtn.disabled = active;
+    }
+}
+
+function getInterviewCategories() {
+    return state.categories.filter(category => category !== 'Spring'
+        && state.tasks.some(task => task.category === category && task.difficulty === 'easy'
+            && String(task.language || '').toLowerCase() !== 'spring'));
+}
+
+function interviewPoolFor(category) {
+    return state.tasks.filter(task => task.category === category && task.difficulty === 'easy'
+        && String(task.language || '').toLowerCase() !== 'spring');
+}
+
+function shuffleCopy(items) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
+function buildInterviewTaskIds() {
+    const ids = [];
+    for (const category of getInterviewCategories()) {
+        const picked = shuffleCopy(interviewPoolFor(category)).slice(0, INTERVIEW_TASKS_PER_CATEGORY);
+        for (const task of picked) {
+            ids.push(task.id);
+        }
+    }
+    return ids;
+}
+
+function handleInterviewEntry() {
+    if (state.interview) {
+        if (state.activeTask && isInterviewTask(state.activeTask)) {
+            finishInterview(false);
+        } else {
+            resumeInterview();
+        }
+        return;
+    }
+    openInterviewSetup();
+}
+
+function openInterviewSetup() {
+    if (!els.interviewModal) {
+        return;
+    }
+    const categories = getInterviewCategories();
+    const selectedDuration = INTERVIEW_DURATIONS.includes(Number(state.interviewSetupDuration))
+        ? Number(state.interviewSetupDuration)
+        : 45;
+    const total = categories.reduce((sum, category) =>
+        sum + Math.min(INTERVIEW_TASKS_PER_CATEGORY, interviewPoolFor(category).length), 0);
+
+    els.interviewModalTitle.textContent = 'Режим собеседования';
+    els.interviewModalBody.innerHTML = `
+        <div class="interview-setup">
+            <p class="interview-intro">
+                Только лёгкие задачи, без Spring: до ${INTERVIEW_TASKS_PER_CATEGORY} случайных задач из каждой
+                категории (${total} задач). Подсказки и эталон на время сессии скрыты, таймер идёт до конца.
+            </p>
+            <div class="interview-category-grid">
+                ${categories.map(category => {
+                    const meta = metaForCategory(category);
+                    const count = Math.min(INTERVIEW_TASKS_PER_CATEGORY, interviewPoolFor(category).length);
+                    return `<div class="interview-category-item" style="--cat: ${meta.color}">
+                        <span class="interview-category-glyph">${meta.glyph}</span>
+                        <span>${escapeHtml(category)}</span>
+                        <b>${count}</b>
+                    </div>`;
+                }).join('')}
+            </div>
+            <div class="interview-duration-row">
+                <span class="interview-duration-label">Время на сессию</span>
+                <div class="interview-duration-chips">
+                    ${INTERVIEW_DURATIONS.map(minutes => `
+                        <button type="button" class="diff-chip interview-duration-chip ${minutes === selectedDuration ? 'active' : ''}"
+                                data-interview-duration="${minutes}">${minutes} мин</button>`).join('')}
+                </div>
+            </div>
+            <div class="interview-modal-actions">
+                <button type="button" class="btn btn-primary" data-interview-start>Начать собеседование</button>
+                <button type="button" class="btn btn-secondary" data-interview-close>Отмена</button>
+            </div>
+        </div>`;
+    els.interviewModal.hidden = false;
+}
+
+function closeInterviewModal() {
+    if (els.interviewModal) {
+        els.interviewModal.hidden = true;
+    }
+}
+
+function handleInterviewModalClick(event) {
+    if (event.target.closest('[data-interview-close]')) {
+        closeInterviewModal();
+        return;
+    }
+    const durationBtn = event.target.closest('[data-interview-duration]');
+    if (durationBtn) {
+        state.interviewSetupDuration = Number(durationBtn.dataset.interviewDuration) || 45;
+        els.interviewModalBody.querySelectorAll('[data-interview-duration]').forEach(button => {
+            button.classList.toggle('active', button === durationBtn);
+        });
+        return;
+    }
+    if (event.target.closest('[data-interview-start]')) {
+        startInterview();
+        return;
+    }
+    if (event.target.closest('[data-interview-new]')) {
+        openInterviewSetup();
+    }
+}
+
+function startInterview() {
+    const taskIds = buildInterviewTaskIds();
+    if (!taskIds.length) {
+        showToast('Нет подходящих лёгких задач для собеседования.', 'error');
+        return;
+    }
+    const durationMin = INTERVIEW_DURATIONS.includes(Number(state.interviewSetupDuration))
+        ? Number(state.interviewSetupDuration)
+        : 45;
+    const now = Date.now();
+    state.interview = {
+        active: true,
+        taskIds,
+        index: 0,
+        startedAt: now,
+        endsAt: now + durationMin * 60_000,
+        durationMin
+    };
+    persistInterview();
+    closeInterviewModal();
+    startInterviewTimer();
+    updateInterviewTrigger();
+    applyInterviewLock(true);
+    clearFilters(false);
+    state.catalogOpen = false;
+    const first = state.tasks.find(task => task.id === taskIds[0]);
+    if (first) {
+        showTask(first);
+    }
+    showToast(`Собеседование началось: ${taskIds.length} задач, ${durationMin} мин.`, 'info');
+}
+
+function resumeInterview() {
+    if (!state.interview) {
+        return;
+    }
+    closeInterviewModal();
+    const ids = state.interview.taskIds;
+    let target = state.activeTask && ids.includes(state.activeTask.id) ? state.activeTask : null;
+    if (!target) {
+        const startIndex = Math.min(Math.max(0, Number(state.interview.index) || 0), ids.length - 1);
+        for (let offset = 0; offset < ids.length; offset++) {
+            const candidate = state.tasks.find(task => task.id === ids[(startIndex + offset) % ids.length]);
+            if (candidate && !state.solved.has(candidate.id)) {
+                target = candidate;
+                break;
+            }
+        }
+        if (!target) {
+            target = state.tasks.find(task => task.id === ids[startIndex]);
+        }
+    }
+    if (target) {
+        clearFilters(false);
+        state.catalogOpen = false;
+        applyInterviewLock(true);
+        showTask(target);
+    }
+}
+
+function persistInterview() {
+    if (!state.interview || !state.interview.active) {
+        try {
+            localStorage.removeItem(INTERVIEW_KEY);
+        } catch (error) {
+            // localStorage может быть недоступен.
+        }
+        return;
+    }
+    writeJSON(INTERVIEW_KEY, state.interview);
+}
+
+function restoreInterviewFromStorage() {
+    const stored = readJSON(INTERVIEW_KEY, null);
+    if (!stored || !stored.active || !Array.isArray(stored.taskIds) || !Number.isFinite(Number(stored.endsAt))) {
+        try {
+            localStorage.removeItem(INTERVIEW_KEY);
+        } catch (error) {
+            // localStorage может быть недоступен.
+        }
+        return null;
+    }
+    if (Number(stored.endsAt) <= Date.now()) {
+        try {
+            localStorage.removeItem(INTERVIEW_KEY);
+        } catch (error) {
+            // localStorage может быть недоступен.
+        }
+        return null;
+    }
+    const validIds = stored.taskIds.filter(id => state.tasks.some(task => task.id === id
+        && task.category !== 'Spring'
+        && task.difficulty === 'easy'
+        && String(task.language || '').toLowerCase() !== 'spring'));
+    if (!validIds.length) {
+        persistInterview();
+        return null;
+    }
+    return {
+        active: true,
+        taskIds: validIds,
+        index: Math.min(Math.max(0, Number(stored.index) || 0), validIds.length - 1),
+        startedAt: Number(stored.startedAt) || Date.now(),
+        endsAt: Number(stored.endsAt),
+        durationMin: Number(stored.durationMin) || 45
+    };
+}
+
+function startInterviewTimer() {
+    stopInterviewTimer();
+    updateInterviewTimer();
+    interviewTimer = window.setInterval(() => {
+        if (!state.interview || !state.interview.active) {
+            stopInterviewTimer();
+            return;
+        }
+        updateInterviewTimer();
+        if (Date.now() >= state.interview.endsAt) {
+            finishInterview(true);
+        }
+    }, 1000);
+}
+
+function stopInterviewTimer() {
+    if (interviewTimer) {
+        window.clearInterval(interviewTimer);
+        interviewTimer = null;
+    }
+}
+
+function formatElapsedClock(ms) {
+    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) {
+        return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function updateInterviewTimer() {
+    if (!els.interviewBarTimer) {
+        return;
+    }
+    const remaining = state.interview ? Math.max(0, state.interview.endsAt - Date.now()) : 0;
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    els.interviewBarTimer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    els.interviewBarTimer.classList.toggle('is-low', Boolean(state.interview) && remaining <= 5 * 60_000);
+}
+
+function updateInterviewBar() {
+    if (!els.interviewBar) {
+        return;
+    }
+    const task = state.activeTask;
+    if (!state.interview || !task || !isInterviewTask(task)) {
+        els.interviewBar.hidden = true;
+        return;
+    }
+    const ids = state.interview.taskIds;
+    const index = ids.indexOf(task.id);
+    if (index >= 0 && state.interview.index !== index) {
+        state.interview.index = index;
+        persistInterview();
+    }
+    const solvedCount = ids.filter(id => state.solved.has(id)).length;
+    els.interviewBar.hidden = false;
+    els.interviewBarProgress.textContent = `Задача ${index + 1} из ${ids.length} · решено ${solvedCount}`;
+    els.interviewBarCategory.textContent = task.category;
+    updateInterviewTimer();
+}
+
+function updateInterviewTrigger() {
+    if (!els.interviewBtn) {
+        return;
+    }
+    const active = Boolean(state.interview);
+    const onInterviewTask = active && state.activeTask && isInterviewTask(state.activeTask);
+    els.interviewBtn.classList.toggle('is-active', active);
+    els.interviewBtn.classList.toggle('is-finish', Boolean(onInterviewTask));
+    if (els.interviewBtnLabel) {
+        els.interviewBtnLabel.textContent = onInterviewTask
+            ? 'Завершить собеседование'
+            : (active ? 'Продолжить собеседование' : 'Режим собеседования');
+    }
+    els.interviewBtn.title = onInterviewTask
+        ? 'Завершить сессию и показать итоги'
+        : (active
+            ? 'Вернуться к активной сессии собеседования'
+            : 'Только лёгкие задачи, без Spring, до 3 из каждой категории');
+}
+
+function finishInterview(expired) {
+    const session = state.interview;
+    if (!session) {
+        return;
+    }
+    stopInterviewTimer();
+    const now = Date.now();
+    const elapsedMs = Math.max(0, Math.min(now, session.endsAt) - session.startedAt);
+    const sessionTasks = session.taskIds
+        .map(id => state.tasks.find(task => task.id === id))
+        .filter(Boolean);
+    const solvedTasks = sessionTasks.filter(task => state.solved.has(task.id));
+    const counts = { clean: 0, hints: 0, errors: 0 };
+    for (const task of solvedTasks) {
+        const status = taskStatus(task);
+        if (Object.prototype.hasOwnProperty.call(counts, status)) {
+            counts[status]++;
+        }
+    }
+
+    state.interview = null;
+    persistInterview();
+    applyInterviewLock(false);
+    updateInterviewBar();
+    updateInterviewTrigger();
+    if (state.activeTask) {
+        els.backBtn.hidden = false;
+        renderGuide(state.activeTask);
+        if (isCatalogTask(state.activeTask)) {
+            els.solutionBlock.hidden = false;
+            updateTaskSolvedBadge(state.activeTask);
+            updateNextTaskButton(state.activeTask);
+        }
+    }
+
+    els.interviewModalTitle.textContent = expired ? 'Время вышло' : 'Собеседование завершено';
+    const rows = sessionTasks.map(task => {
+        const status = taskStatus(task);
+        const label = status === 'unsolved' ? 'не решено' : taskStatusLabel(task);
+        return `<div class="interview-result-row status-${status}">
+            <span class="interview-result-title">${escapeHtml(task.title)}</span>
+            <span class="interview-result-cat">${escapeHtml(task.category)}</span>
+            <span class="interview-result-status">${escapeHtml(label)}</span>
+        </div>`;
+    }).join('');
+    els.interviewModalBody.innerHTML = `
+        <div class="interview-summary">
+            <div class="interview-summary-stats">
+                <div><strong>${solvedTasks.length} / ${sessionTasks.length}</strong><span>решено</span></div>
+                <div><strong>${formatElapsedClock(elapsedMs)}</strong><span>затрачено</span></div>
+                <div><strong>${counts.clean}</strong><span>без подсказок и ошибок</span></div>
+                <div><strong>${counts.errors}</strong><span>с ошибками</span></div>
+            </div>
+            <div class="interview-result-list">${rows}</div>
+            <div class="interview-modal-actions">
+                <button type="button" class="btn btn-primary" data-interview-new>Новое собеседование</button>
+                <button type="button" class="btn btn-secondary" data-interview-close>Закрыть</button>
+            </div>
+        </div>`;
+    els.interviewModal.hidden = false;
+    if (expired) {
+        showToast('Время собеседования истекло.', 'info');
+    }
 }
 
 // =====================================================================

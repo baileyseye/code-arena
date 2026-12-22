@@ -89,7 +89,7 @@ public class SqlExecutor {
                 return TestCaseResultDto.builder()
                     .name(testCase.getName())
                     .input("")
-                    .expected(null)
+                    .expected(passed ? null : displayRows(expectedRows))
                     .actual(displayRows(actualRows))
                     .passed(passed)
                     .error(passed ? null : "Результат не совпал с ожидаемым")

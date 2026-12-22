@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Собирает StepSpec всех Java-задач из пакетов StepSpecs01..StepSpecs16. */
+/** Собирает StepSpec всех Java-задач из пакетов StepSpecs01..StepSpecs17. */
 final class StepSpecStore {
 
     private static final Map<String, List<StepSpec>> SPECS = new LinkedHashMap<>();
@@ -26,6 +26,7 @@ final class StepSpecStore {
         StepSpecs14.register(SPECS);
         StepSpecs15.register(SPECS);
         StepSpecs16.register(SPECS);
+        StepSpecs17.register(SPECS);
     }
 
     private StepSpecStore() {

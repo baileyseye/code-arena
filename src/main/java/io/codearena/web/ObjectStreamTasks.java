@@ -219,7 +219,7 @@ final class ObjectStreamTasks {
 
             task("os-user-count-by-city", "Количество по городам", "easy",
                 "Map<String, Long> countByCity(List<User> users)", "countByCity", List.of("List<User>"),
-                "Посчитайте количество пользователей в каждом городе. Верните TreeMap.")
+                "Посчитайте количество пользователей в каждом городе. Ключи (города) должны идти по алфавиту.")
                 .starterCode(starter(USER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Long> countByCity(List<User> users)", "Map.of()"))
                 .solution(solution(USER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Long> countByCity(List<User> users) {
@@ -423,7 +423,7 @@ final class ObjectStreamTasks {
 
             task("os-employee-salary-by-department", "Фонд по отделам", "middle",
                 "Map<String, Integer> salaryByDepartment(List<Employee> employees)", "salaryByDepartment", List.of("List<Employee>"),
-                "Просуммируйте зарплаты по отделам. Верните TreeMap.")
+                "Просуммируйте зарплаты по отделам. Ключи (отделы) должны идти по алфавиту.")
                 .starterCode(starter(EMPLOYEE_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Integer> salaryByDepartment(List<Employee> employees)", "Map.of()"))
                 .solution(solution(EMPLOYEE_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Integer> salaryByDepartment(List<Employee> employees) {
@@ -460,7 +460,7 @@ final class ObjectStreamTasks {
 
             task("os-employee-count-by-department", "Количество по отделам", "easy",
                 "Map<String, Long> countByDepartment(List<Employee> employees)", "countByDepartment", List.of("List<Employee>"),
-                "Посчитайте количество сотрудников в каждом отделе. Верните TreeMap.")
+                "Посчитайте количество сотрудников в каждом отделе. Ключи (отделы) должны идти по алфавиту.")
                 .starterCode(starter(EMPLOYEE_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Long> countByDepartment(List<Employee> employees)", "Map.of()"))
                 .solution(solution(EMPLOYEE_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Long> countByDepartment(List<Employee> employees) {
@@ -601,7 +601,7 @@ final class ObjectStreamTasks {
 
             task("os-order-sum-by-status", "Сумма по статусам", "middle",
                 "Map<String, Integer> sumByStatus(List<Order> orders)", "sumByStatus", List.of("List<Order>"),
-                "Просуммируйте стоимость заказов по статусам. Верните TreeMap.")
+                "Просуммируйте стоимость заказов по статусам. Ключи (статусы) должны идти по алфавиту.")
                 .starterCode(starter(ORDER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Integer> sumByStatus(List<Order> orders)", "Map.of()"))
                 .solution(solution(ORDER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Integer> sumByStatus(List<Order> orders) {
@@ -619,7 +619,7 @@ final class ObjectStreamTasks {
 
             task("os-order-count-by-customer", "Заказы по клиентам", "easy",
                 "Map<String, Long> countByCustomer(List<Order> orders)", "countByCustomer", List.of("List<Order>"),
-                "Посчитайте количество заказов каждого клиента. Верните TreeMap.")
+                "Посчитайте количество заказов каждого клиента. Ключи (имена клиентов) должны идти по алфавиту.")
                 .starterCode(starter(ORDER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Long> countByCustomer(List<Order> orders)", "Map.of()"))
                 .solution(solution(ORDER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Long> countByCustomer(List<Order> orders) {
@@ -725,7 +725,7 @@ final class ObjectStreamTasks {
 
             task("os-order-total-by-customer", "Сумма по клиентам", "middle",
                 "Map<String, Integer> totalByCustomer(List<Order> orders)", "totalByCustomer", List.of("List<Order>"),
-                "Просуммируйте стоимость заказов каждого клиента. Верните TreeMap.")
+                "Просуммируйте стоимость заказов каждого клиента. Ключи (имена клиентов) должны идти по алфавиту.")
                 .starterCode(starter(ORDER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Integer> totalByCustomer(List<Order> orders)", "Map.of()"))
                 .solution(solution(ORDER_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Integer> totalByCustomer(List<Order> orders) {
@@ -903,7 +903,7 @@ final class ObjectStreamTasks {
 
             task("os-student-average-by-subject", "Средняя по предметам", "middle",
                 "Map<String, Double> averageBySubject(List<Student> students)", "averageBySubject", List.of("List<Student>"),
-                "Посчитайте среднюю оценку по каждому предмету. Верните TreeMap.")
+                "Посчитайте среднюю оценку по каждому предмету. Ключи (предметы) должны идти по алфавиту.")
                 .starterCode(starter(STUDENT_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Double> averageBySubject(List<Student> students)", "Map.of()"))
                 .solution(solution(STUDENT_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Double> averageBySubject(List<Student> students) {
@@ -939,7 +939,7 @@ final class ObjectStreamTasks {
 
             task("os-student-count-by-subject", "Количество по предметам", "easy",
                 "Map<String, Long> countBySubject(List<Student> students)", "countBySubject", List.of("List<Student>"),
-                "Посчитайте количество студентов по предметам. Верните TreeMap.")
+                "Посчитайте количество студентов по предметам. Ключи (предметы) должны идти по алфавиту.")
                 .starterCode(starter(STUDENT_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", "Map<String, Long> countBySubject(List<Student> students)", "Map.of()"))
                 .solution(solution(STUDENT_HEADER, "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;", """
                     public static Map<String, Long> countBySubject(List<Student> students) {

@@ -256,8 +256,8 @@ final class StackQueueTasks {
 
             task("queue-sliding-window-max", "Максимум в окне", "middle",
                 "int[] maxSlidingWindow(int[] nums, int k)", "maxSlidingWindow", List.of("int[]", "int"),
-                "Верните максимум в каждом окне длины k, двигаясь слева направо. Используйте монотонный "
-                    + "Deque. Если массив пуст или k <= 0 либо k > nums.length, верните пустой массив.")
+                "Верните максимум в каждом окне длины k, двигаясь слева направо. "
+                    + "Если массив пуст или k <= 0 либо k > nums.length, верните пустой массив.")
                 .starterCode(starter("import java.util.ArrayDeque;\nimport java.util.Deque;",
                     "int[] maxSlidingWindow(int[] nums, int k)", "new int[0]"))
                 .solution(solution("import java.util.ArrayDeque;\nimport java.util.Deque;", """

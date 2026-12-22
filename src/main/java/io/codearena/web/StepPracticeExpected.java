@@ -69,6 +69,13 @@ final class StepPracticeExpected {
         EXPECTED.put("algo-binary-search#3", List.of("-1", "-1", "-1", "-1"));
         EXPECTED.put("algo-binary-search#4", List.of("4", "0", "-1", "0"));
         EXPECTED.put("algo-binary-search#5", List.of("4", "-1", "-1", "0"));
+        EXPECTED.put("algo-first-common#0", List.of("-1", "-1", "-1", "-1"));
+        EXPECTED.put("algo-first-common#1", List.of("-1", "-1", "-1", "-1"));
+        EXPECTED.put("algo-first-common#2", List.of("3", "-1", "-1", "2"));
+        EXPECTED.put("algo-merge-first-k#0", List.of("[]", "[]", "[]", "[]", "[]"));
+        EXPECTED.put("algo-merge-first-k#1", List.of("[0, 0, 0, 0]", "[0, 0, 0, 0]", "[0, 0]", "[]", "[0, 0, 0]"));
+        EXPECTED.put("algo-merge-first-k#2", List.of("[]", "[]", "[]", "[]", "[]"));
+        EXPECTED.put("algo-merge-first-k#3", List.of("[1, 2, 3, 4]", "[1, 2, 3, 4]", "[2, 4]", "[]", "[1, 1, 1]"));
         EXPECTED.put("algo-merge#0", List.of("[0, 0, 0, 0, 0, 0]", "[0, 0]", "[]", "[0, 0, 0, 0]"));
         EXPECTED.put("algo-merge#1", List.of("[0, 0, 0, 0, 0, 0]", "[0, 0]", "[]", "[0, 0, 0, 0]"));
         EXPECTED.put("algo-merge#2", List.of("[1, 2, 3, 4, 5, 0]", "[0, 0]", "[]", "[1, 2, 0, 0]"));
@@ -1302,6 +1309,16 @@ final class StepPracticeExpected {
         EXPECTED.put("os-student-sorted-names#1", List.of("[]", "[]"));
         EXPECTED.put("os-student-sorted-names#2", List.of("[]", "[]"));
         EXPECTED.put("os-student-sorted-names#3", List.of("[Anna, Olga]", "[]"));
+        EXPECTED.put("obj-objectmapper-to-json#0", List.of("{}", "{}", "{}", "{}"));
+        EXPECTED.put("obj-objectmapper-to-json#1", List.of("{}", "{}", "{}", "{}"));
+        EXPECTED.put("obj-objectmapper-to-json#2", List.of(
+            "{\"name\":\"Anna\",\"age\":30}",
+            "{\"name\":\"Ivan\",\"age\":0}",
+            "{\"name\":\"\",\"age\":18}",
+            "{\"name\":\"Oleg\",\"age\":-5}"));
+        EXPECTED.put("obj-objectmapper-read-field#0", List.of("", "", "", "", ""));
+        EXPECTED.put("obj-objectmapper-read-field#1", List.of("", "", "", "", ""));
+        EXPECTED.put("obj-objectmapper-read-field#2", List.of("Anna", "30", "true", "", ""));
     }
 
     private StepPracticeExpected() {

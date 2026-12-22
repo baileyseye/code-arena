@@ -256,6 +256,134 @@ final class StepSpecs04 {
                     """)
         ));
 
+        specs.put("algo-first-common", List.of(
+            new StepSpec("Завести указатели",
+                "Заведите int i = 0 для first и int j = 0 для second. Пока верните -1 как заглушку.",
+                """
+                    public static int firstCommon(int[] first, int[] second) {
+                        int i = 0;
+                        int j = 0;
+                        return -1;
+                    }
+                    """),
+            new StepSpec("Двигаться по массивам",
+                "Запустите цикл while (i < first.length && j < second.length). Если first[i] < second[j], увеличивайте i++, иначе увеличивайте j++. Пока верните -1 как заглушку.",
+                """
+                    public static int firstCommon(int[] first, int[] second) {
+                        int i = 0;
+                        int j = 0;
+                        while (i < first.length && j < second.length) {
+                            if (first[i] < second[j]) {
+                                i++;
+                            } else {
+                                j++;
+                            }
+                        }
+                        return -1;
+                    }
+                    """),
+            new StepSpec("Вернуть первый общий элемент",
+                "Если first[i] == second[j], это наименьший общий элемент — сразу верните его. Если цикл закончился без совпадений, верните -1.",
+                """
+                    public static int firstCommon(int[] first, int[] second) {
+                        int i = 0;
+                        int j = 0;
+                        while (i < first.length && j < second.length) {
+                            if (first[i] == second[j]) {
+                                return first[i];
+                            }
+                            if (first[i] < second[j]) {
+                                i++;
+                            } else {
+                                j++;
+                            }
+                        }
+                        return -1;
+                    }
+                    """)
+        ));
+
+        specs.put("algo-merge-first-k", List.of(
+            new StepSpec("Посчитать limit и проверить k",
+                "Посчитайте int limit = Math.min(k, first.length + second.length). Если limit <= 0, верните new int[0]. Для остальных пока верните new int[0] как заглушку.",
+                """
+                    public static int[] firstK(int[] first, int[] second, int k) {
+                        int limit = Math.min(k, first.length + second.length);
+                        if (limit <= 0) {
+                            return new int[0];
+                        }
+                        return new int[0];
+                    }
+                    """),
+            new StepSpec("Создать result и указатели",
+                "Создайте int[] result = new int[limit] и заведите i = 0, j = 0, pos = 0. Пока верните result с нулями.",
+                """
+                    public static int[] firstK(int[] first, int[] second, int k) {
+                        int limit = Math.min(k, first.length + second.length);
+                        if (limit <= 0) {
+                            return new int[0];
+                        }
+                        int[] result = new int[limit];
+                        int i = 0;
+                        int j = 0;
+                        int pos = 0;
+                        return result;
+                    }
+                    """),
+            new StepSpec("Заполнить первые limit элементов",
+                "В цикле while (pos < limit) выбирайте меньший из текущих элементов массивов или элемент из незакончившегося массива, записывайте его в result[pos++] и сдвигайте соответствующий указатель. Пока верните new int[0] как заглушку.",
+                """
+                    public static int[] firstK(int[] first, int[] second, int k) {
+                        int limit = Math.min(k, first.length + second.length);
+                        if (limit <= 0) {
+                            return new int[0];
+                        }
+                        int[] result = new int[limit];
+                        int i = 0;
+                        int j = 0;
+                        int pos = 0;
+                        while (pos < limit) {
+                            if (i >= first.length) {
+                                result[pos++] = second[j++];
+                            } else if (j >= second.length) {
+                                result[pos++] = first[i++];
+                            } else if (first[i] <= second[j]) {
+                                result[pos++] = first[i++];
+                            } else {
+                                result[pos++] = second[j++];
+                            }
+                        }
+                        return new int[0];
+                    }
+                    """),
+            new StepSpec("Вернуть result",
+                "После выхода из цикла верните result — в нём первые limit элементов объединения по возрастанию.",
+                """
+                    public static int[] firstK(int[] first, int[] second, int k) {
+                        int limit = Math.min(k, first.length + second.length);
+                        if (limit <= 0) {
+                            return new int[0];
+                        }
+                        int[] result = new int[limit];
+                        int i = 0;
+                        int j = 0;
+                        int pos = 0;
+                        while (pos < limit) {
+                            if (i >= first.length) {
+                                result[pos++] = second[j++];
+                            } else if (j >= second.length) {
+                                result[pos++] = first[i++];
+                            } else if (first[i] <= second[j]) {
+                                result[pos++] = first[i++];
+                            } else {
+                                result[pos++] = second[j++];
+                            }
+                        }
+                        return result;
+                    }
+                    """)
+        ));
+
         specs.put("algo-prefix", List.of(
             new StepSpec("Проверить null и пустой массив",
                 "Если strs == null или strs.length == 0, верните пустую строку. Для непустого массива пока верните пустую строку как заглушку.",

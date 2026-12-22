@@ -52,7 +52,7 @@ final class IsolatedProcess {
         process.destroyForcibly();
     }
 
-    private static boolean runsFromExecutableJar(String classpath) {
+    static boolean runsFromExecutableJar(String classpath) {
         return classpath != null
             && !classpath.isBlank()
             && !classpath.contains(File.pathSeparator)

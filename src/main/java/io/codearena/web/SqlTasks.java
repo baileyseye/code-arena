@@ -463,7 +463,7 @@ final class SqlTasks {
                 .build(),
 
             task("sql-null", "Город не указан", "easy",
-                "Верните имена сотрудников, у которых city IS NULL.")
+                "Верните имена сотрудников, у которых не указан город.")
                 .setupSql(EMPLOYEES)
                 .solution("SELECT name FROM employees WHERE city IS NULL ORDER BY name;")
                 .tests(List.of(test("name=Petr")))
@@ -909,14 +909,15 @@ final class SqlTasks {
                 .build(),
 
             task("sql-is-distinct-from", "Города кроме Москвы", "easy",
-                "Верните имена сотрудников, у которых city не равна Moscow, включая NULL. По имени.")
+                "Верните имена сотрудников, которые не живут в Moscow, включая сотрудников без указанного города. "
+                    + "Сортируйте по имени.")
                 .setupSql(EMPLOYEES)
                 .solution("SELECT name FROM employees WHERE city IS DISTINCT FROM 'Moscow' ORDER BY name;")
                 .tests(List.of(test("name=Ivan; name=Petr; name=Sergey")))
                 .build(),
 
             task("sql-cte", "CTE: высокие зарплаты", "middle",
-                "С помощью CTE high выберите name и salary сотрудников с зарплатой от 90. "
+                "Верните name и salary сотрудников с зарплатой от 90. "
                     + "Сортируйте по зарплате по убыванию, затем по имени.")
                 .setupSql(EMPLOYEES)
                 .solution("""
@@ -933,8 +934,9 @@ final class SqlTasks {
                 .build(),
 
             task("sql-window-row-number", "Окно: номер в отделе", "middle",
-                "Проставьте ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, name) AS rn. "
-                    + "Верните name, department, salary, rn и сортируйте по department, rn.")
+                "Верните name, department, salary и номер сотрудника внутри его отдела (rn). "
+                    + "Номер 1 — самая высокая зарплата; при равной зарплате сортируйте по имени. "
+                    + "Результат сортируйте по department, затем по rn.")
                 .setupSql(EMPLOYEES)
                 .solution("""
                     SELECT name, department, salary,

@@ -2,6 +2,13 @@ target/
 out/
 build/
 
+### Code Arena local data (прогресс пользователя) ###
+.code-arena/
+*.progress.json
+progress.json
+progress.json.bak
+progress.json.tmp
+
 ### IntelliJ IDEA ###
 .idea/
 *.iws

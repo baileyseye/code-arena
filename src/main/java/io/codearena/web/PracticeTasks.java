@@ -1716,9 +1716,9 @@ final class PracticeTasks {
     private static List<TaskDef> extraSteps() {
         return List.of(
             task("p-gcd", "НОД через алгоритм Евклида",
-                "Даны два неотрицательных целых числа a и b. Верните их наибольший общий делитель по "
-                    + "алгоритму Евклида: пока b != 0, заменяйте пару на (b, a % b). НОД(0, b) = b, "
-                    + "НОД(a, 0) = a. Примеры: 48 и 18 → 6; 7 и 0 → 7; 17 и 13 → 1.",
+                "Даны два неотрицательных целых числа a и b. Верните их наибольший общий делитель. "
+                    + "Если одно из чисел равно нулю, верните второе. "
+                    + "Примеры: 48 и 18 → 6; 7 и 0 → 7; 17 и 13 → 1.",
                 "int gcd(int a, int b)", "gcd", List.of("int", "int"))
                 .starterCode(starter("", "int gcd(int a, int b)", "0"))
                 .solution(solution("", """
@@ -1739,10 +1739,8 @@ final class PracticeTasks {
                 .build(),
 
             task("p-count-primes", "Решето Эратосфена",
-                "Дано целое n >= 0. Посчитайте количество простых чисел строго меньше n. Заведите "
-                    + "boolean[] isPrime длины n, заполненный true, вычеркните 0 и 1 и для каждого p до "
-                    + "корня из n вычёркивайте кратные p. Примеры: n = 10 → 4 (2, 3, 5, 7); n = 2 → 0; "
-                    + "n = 1 → 0; n = 30 → 10.",
+                "Дано целое n >= 0. Посчитайте количество простых чисел строго меньше n. "
+                    + "Примеры: n = 10 → 4 (2, 3, 5, 7); n = 2 → 0; n = 1 → 0; n = 30 → 10.",
                 "int countPrimes(int n)", "countPrimes", List.of("int"))
                 .starterCode(starter("", "int countPrimes(int n)", "0"))
                 .solution(solution("", """
@@ -1774,9 +1772,8 @@ final class PracticeTasks {
 
             task("p-is-prime", "Проверка простого числа",
                 "Дано целое число n. Верните true, если n простое (делится только на 1 и на себя), "
-                    + "иначе false. Числа меньше 2 не простые; перебирайте делители d от 2 до d * d <= n "
-                    + "и при первом делении без остатка верните false. Примеры: 17 → true; 1 → false; "
-                    + "25 → false; 2 → true.",
+                    + "иначе false. Числа меньше 2 не являются простыми. "
+                    + "Примеры: 17 → true; 1 → false; 25 → false; 2 → true.",
                 "boolean isPrime(int n)", "isPrime", List.of("int"))
                 .starterCode(starter("", "boolean isPrime(int n)", "false"))
                 .solution(solution("", """
@@ -1835,8 +1832,8 @@ final class PracticeTasks {
 
             task("p-stream-find-first", "Stream: findFirst",
                 "Дан список целых чисел nums. Верните первое чётное число в порядке списка как "
-                    + "Optional<Integer>, а если чётных нет — Optional.empty(). Используйте filter и "
-                    + "findFirst. Примеры: [3, 4, 5, 6] → 4; [1, 3] → пустой Optional; [] → пустой Optional.",
+                    + "Optional<Integer>, а если чётных нет — Optional.empty(). "
+                    + "Примеры: [3, 4, 5, 6] → 4; [1, 3] → пустой Optional; [] → пустой Optional.",
                 "Optional<Integer> firstEven(List<Integer> nums)", "firstEven", List.of("List<Integer>"))
                 .starterCode(starter("import java.util.List;\nimport java.util.Optional;",
                     "Optional<Integer> firstEven(List<Integer> nums)", "Optional.empty()"))
@@ -1856,8 +1853,7 @@ final class PracticeTasks {
             task("p-stream-entry-sort", "Stream: сортировка Map.Entry",
                 "Дана строка из слов, разделённых пробелами. Посчитайте частоту каждого слова (пустые "
                     + "слова пропускайте) и верните слова по убыванию частоты, а при равной частоте — по "
-                    + "алфавиту. Используйте groupingBy(..., counting()), entrySet().stream() и "
-                    + "компаратор Map.Entry.comparingByValue().reversed().thenComparing(...). "
+                    + "алфавиту. "
                     + "Примеры: 'b a b c a' → [a, b, c]; 'x y y' → [y, x]; '' → [].",
                 "List<String> wordsByFrequency(String text)", "wordsByFrequency", List.of("String"))
                 .starterCode(starter(
@@ -1888,8 +1884,8 @@ final class PracticeTasks {
 
             task("p-happy-number", "Счастливое число через Set",
                 "Дано целое n > 0. Заменяйте число суммой квадратов его цифр, пока не получится 1 "
-                    + "(тогда верните true) или пока число не повторится (тогда false). Храните "
-                    + "посещённые значения в Set. Примеры: 19 → true (19 → 82 → 68 → 100 → 1); 2 → false; "
+                    + "(тогда верните true) или пока число не повторится (тогда false). "
+                    + "Примеры: 19 → true (19 → 82 → 68 → 100 → 1); 2 → false; "
                     + "1 → true; 7 → true.",
                 "boolean isHappy(int n)", "isHappy", List.of("int"))
                 .starterCode(starter("import java.util.HashSet;\nimport java.util.Set;",
@@ -1923,8 +1919,8 @@ final class PracticeTasks {
             task("p-tree-min", "Дерево: минимум через рекурсию",
                 "Дано бинарное дерево с корнем root (в тестах оно записывается level-order списком, где "
                     + "null — отсутствующий узел; root может быть null). Верните минимальное значение среди "
-                    + "узлов дерева; для пустого дерева верните 0. Учитывайте отрицательные значения и не "
-                    + "инициализируйте минимум нулём. Примеры: [5, -3, 8] → -3; [-7, -2, -9] → -9; null → 0.",
+                    + "узлов дерева; для пустого дерева верните 0. Учитывайте отрицательные значения. "
+                    + "Примеры: [5, -3, 8] → -3; [-7, -2, -9] → -9; null → 0.",
                 "int minValue(TreeNode root)", "minValue", List.of("TreeNode"))
                 .starterCode(treeStarter("", "int minValue(TreeNode root)", "0"))
                 .solution(treeSolution("", """

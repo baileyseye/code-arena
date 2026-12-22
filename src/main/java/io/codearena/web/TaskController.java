@@ -135,7 +135,7 @@ public class TaskController {
                         : task.getTests().stream()
                             .limit(2)
                             .map(test -> TaskDto.TestSample.builder()
-                                    .input(String.join(" | ", test.getArgs()))
+                                    .input(TaskBriefs.formatArgs(task, test.getArgs()))
                                     .expected(test.getExpected())
                                     .build())
                             .toList())
