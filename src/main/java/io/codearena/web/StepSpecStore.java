@@ -27,6 +27,11 @@ final class StepSpecStore {
         StepSpecs15.register(SPECS);
         StepSpecs16.register(SPECS);
         StepSpecs17.register(SPECS);
+        StepSpecs18.register(SPECS);
+        StepSpecs19.register(SPECS);
+        StepSpecs20.register(SPECS);
+        StepSpecs21.register(SPECS);
+        StepSpecs22.register(SPECS);
     }
 
     private StepSpecStore() {

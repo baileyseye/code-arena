@@ -1,5 +1,6 @@
 package io.codearena.web;
 
+import java.util.ArrayList;
 import java.util.List;
 import io.codearena.web.dto.TaskDef;
 import io.codearena.web.dto.TaskDef.TestCase;
@@ -10,13 +11,40 @@ import io.codearena.web.dto.TaskDef.TestCase;
  */
 final class UsefulObjectTasks {
 
-    private static final String CATEGORY = "Полезные объекты";
+    static final String CATEGORY = "Полезные объекты";
 
     private UsefulObjectTasks() {
     }
 
     static List<TaskDef> tasks() {
-        return List.of(toJsonTask(), readFieldTask());
+        List<TaskDef> tasks = new ArrayList<>();
+        tasks.add(toJsonTask());
+        tasks.add(readFieldTask());
+        tasks.addAll(UsefulObjectJacksonTasks.tasks());
+        tasks.addAll(UsefulObjectSpringTasks.tasks());
+        tasks.addAll(UsefulObjectCoreTasks.tasks());
+        tasks.addAll(UsefulObjectCollectionTasks.tasks());
+        tasks.addAll(UsefulObjectHashMapTasks.tasks());
+        tasks.addAll(UsefulObjectConcurrencyTasks.tasks());
+        return tasks;
+    }
+
+    static TaskDef task(String id, String title, String difficulty, String signature, String methodName,
+                        List<String> paramTypes, String description, String starterCode, String solution,
+                        List<TestCase> tests) {
+        return TaskDef.builder()
+            .id(id)
+            .title(title)
+            .category(CATEGORY)
+            .difficulty(difficulty)
+            .signature(signature)
+            .methodName(methodName)
+            .paramTypes(paramTypes)
+            .description(description)
+            .starterCode(starterCode)
+            .solution(solution)
+            .tests(tests)
+            .build();
     }
 
     private static TaskDef toJsonTask() {
@@ -138,7 +166,7 @@ final class UsefulObjectTasks {
             .build();
     }
 
-    private static TestCase test(String name, String expected, String... args) {
+    static TestCase test(String name, String expected, String... args) {
         return TestCase.builder()
             .name(name)
             .args(List.of(args))

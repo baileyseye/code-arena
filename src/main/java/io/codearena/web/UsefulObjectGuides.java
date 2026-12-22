@@ -34,5 +34,12 @@ final class UsefulObjectGuides {
             "Разберите JSON через ObjectMapper.readTree и получите корневой JsonNode.",
             "Проверьте, что поле есть в объекте и его значение не null; иначе верните пустую строку.",
             "Верните значение поля через asText — числа и boolean тоже станут строкой.");
+
+        UsefulObjectJacksonGuides.register();
+        UsefulObjectSpringGuides.register();
+        UsefulObjectCoreGuides.register();
+        UsefulObjectCollectionGuides.register();
+        UsefulObjectHashMapGuides.register();
+        UsefulObjectConcurrencyGuides.register();
     }
 }
