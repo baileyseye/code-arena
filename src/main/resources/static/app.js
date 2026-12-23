@@ -34,6 +34,17 @@ const CATEGORY_META = {
 
 const FALLBACK_COLORS = ['#f472b6', '#38bdf8', '#facc15', '#34d399'];
 
+const CATALOG_BLOCK_META = {
+    'Spring Core': 'Внедрение зависимостей, бины, Java Config и свойства приложения',
+    'Spring Web': 'Контроллеры, маппинги, параметры запроса и ResponseEntity',
+    'Валидация и DTO': 'Bean Validation, JSON-контракт и маппинг Entity ↔ DTO',
+    'Spring Data JPA': 'Сущности, связи, производные репозитории и @Query',
+    'Транзакции': 'Границы транзакций, readOnly и сервисные сценарии',
+    'Ошибки и HTTP': 'Доменные исключения, @RestControllerAdvice и единый ErrorResponse',
+    'Продвинутое': '@Async, @Scheduled, события Spring и кэширование',
+    'Итоговые сценарии': 'Сквозные мини-проекты на все слои Spring'
+};
+
 const DIFFICULTY_META = {
     easy: { label: 'Легко', color: '#4ade80' },
     middle: { label: 'Средне', color: '#fbbf24' },
@@ -195,6 +206,7 @@ function cacheElements() {
     els.statSolved = document.getElementById('statSolved');
     els.taskTitle = document.getElementById('taskTitle');
     els.taskCategory = document.getElementById('taskCategory');
+    els.taskBlock = document.getElementById('taskBlock');
     els.taskDifficulty = document.getElementById('taskDifficulty');
     els.taskSolvedBadge = document.getElementById('taskSolvedBadge');
     els.taskTestsHint = document.getElementById('taskTestsHint');
@@ -1276,7 +1288,7 @@ function getBaseFilteredTasks() {
         if (!query) {
             return true;
         }
-        return [task.title, task.category, task.description, task.signature,
+        return [task.title, task.category, task.block, task.description, task.signature,
             task.technique, task.explanation, ...(Array.isArray(task.steps) ? task.steps : [])]
             .some(value => String(value || '').toLowerCase().includes(query));
     });
@@ -1563,7 +1575,44 @@ function renderCatalog() {
 
     els.catalogGrid.hidden = false;
     els.catalogEmpty.hidden = true;
-    els.catalogGrid.innerHTML = tasks.map(catalogCardHtml).join('');
+    els.catalogGrid.innerHTML = renderCatalogContent(tasks);
+}
+
+function renderCatalogContent(tasks) {
+    const groups = [];
+    const byBlock = new Map();
+    for (const task of tasks) {
+        const key = task.block || '';
+        if (!byBlock.has(key)) {
+            const group = { block: key, tasks: [] };
+            byBlock.set(key, group);
+            groups.push(group);
+        }
+        byBlock.get(key).tasks.push(task);
+    }
+    const blockNames = Object.keys(CATALOG_BLOCK_META);
+    return groups.map(group => {
+        const grid = `<div class="catalog-grid">${group.tasks.map(catalogCardHtml).join('')}</div>`;
+        if (!group.block) {
+            return grid;
+        }
+        const meta = CATALOG_BLOCK_META[group.block] || '';
+        const blockIndex = blockNames.indexOf(group.block);
+        const indexLabel = blockIndex >= 0 ? String(blockIndex + 1).padStart(2, '0') : '•';
+        const solved = group.tasks.filter(task => state.solved.has(task.id)).length;
+        return `
+            <section class="catalog-block">
+                <header class="catalog-block-head">
+                    <span class="catalog-block-index">${indexLabel}</span>
+                    <div class="catalog-block-copy">
+                        <h2 class="catalog-block-title">${escapeHtml(group.block)}</h2>
+                        ${meta ? `<p class="catalog-block-desc">${escapeHtml(meta)}</p>` : ''}
+                    </div>
+                    <span class="catalog-block-count">${solved} / ${group.tasks.length}</span>
+                </header>
+                ${grid}
+            </section>`;
+    }).join('');
 }
 
 function catalogCardHtml(task) {
@@ -1590,10 +1639,19 @@ function catalogCardHtml(task) {
             <span class="catalog-card-title">${escapeHtml(task.title)}</span>
             <span class="catalog-card-desc">${escapeHtml(taskSummary(task))}</span>
             <span class="catalog-card-foot">
-                <span class="catalog-card-meta">${task.testsCount || 0} тест-кейсов</span>
+                <span class="catalog-card-meta">${escapeHtml(taskTestsLabel(task))}</span>
                 <span class="catalog-card-open">Открыть <span aria-hidden="true">→</span></span>
             </span>
         </button>`;
+}
+
+function taskTestsLabel(task, short = false) {
+    const count = Number(task && task.testsCount) || 0;
+    const isSpring = String(task && task.language || '').toLowerCase() === 'spring';
+    if (isSpring) {
+        return short ? `${count} проверок` : `проверок: ${count}`;
+    }
+    return short ? `${count} тестов` : `${count} тест-кейсов`;
 }
 
 function taskSummary(task) {
@@ -1614,7 +1672,7 @@ function renderSuggestions() {
                 <span class="suggested-index">${String(index + 1).padStart(2, '0')}</span>
                 <span class="suggested-main">
                     <span class="suggested-title">${escapeHtml(task.title)}</span>
-                    <span class="suggested-cat">${escapeHtml(task.category)} · ${task.testsCount || 0} тестов</span>
+                    <span class="suggested-cat">${escapeHtml(task.category)} · ${escapeHtml(taskTestsLabel(task, true))}</span>
                 </span>
                 <span class="suggested-diff" style="--diff: ${difficulty.color}">${difficulty.label}</span>
                 <span class="suggested-arrow">→</span>
@@ -1924,6 +1982,10 @@ function showTask(task, options = {}) {
     const categoryMeta = metaForCategory(task.category);
     els.taskCategory.textContent = task.category;
     els.taskCategory.style.setProperty('--cat', categoryMeta.color);
+    if (els.taskBlock) {
+        els.taskBlock.textContent = task.block || '';
+        els.taskBlock.hidden = !task.block;
+    }
 
     const difficulty = metaForDifficulty(task.difficulty);
     els.taskDifficulty.textContent = difficulty.label;
@@ -1954,7 +2016,7 @@ function showTask(task, options = {}) {
             els.backBtn.title = 'Вернуться на главную';
         }
     }
-    els.taskTestsHint.textContent = `${task.testsCount || 0} тест-кейсов`;
+    els.taskTestsHint.textContent = taskTestsLabel(task);
 
     const language = String(task.language || '').toLowerCase();
     const isSql = language === 'sql';
@@ -2227,11 +2289,15 @@ function renderGuide(task) {
 
 function renderExamples(task) {
     const samples = Array.isArray(task.samples) ? task.samples : [];
-    const isSql = String(task.language || '').toLowerCase() === 'sql';
+    const language = String(task.language || '').toLowerCase();
+    const isSql = language === 'sql';
+    const isSpring = language === 'spring';
     if (!samples.length) {
         els.taskExamples.innerHTML = isSql
             ? '<div class="list-empty">Ожидаемый результат скрыт: запрос проверится на нескольких наборах данных.</div>'
-            : '<div class="list-empty">Примеры появятся после обновления сервера.</div>';
+            : (isSpring
+                ? '<div class="list-empty">Пример сценария приведён в условии. После проверки ниже появятся все проверки сценария по отдельности.</div>'
+                : '<div class="list-empty">Примеры появятся после обновления сервера.</div>');
         return;
     }
     els.taskExamples.innerHTML = samples.map((sample, index) => `
@@ -2538,7 +2604,10 @@ function handleResult(task, result) {
     if (!allPassed) {
         markTaskError(task);
         const failed = Math.max(0, result.total - result.passed);
-        showToast(`Не прошло тестов: ${failed} из ${result.total}.`, 'error');
+        const isSpring = String(task.language || '').toLowerCase() === 'spring';
+        showToast(isSpring
+            ? `Не прошло проверок: ${failed} из ${result.total}.`
+            : `Не прошло тестов: ${failed} из ${result.total}.`, 'error');
         return;
     }
 
@@ -2588,7 +2657,8 @@ function handleResult(task, result) {
                 : 'Принято! Задача решена, но по пути были ошибки.');
         showToast(message, 'success');
     } else {
-        showToast('Все тесты пройдены.', 'success');
+        const isSpring = String(task.language || '').toLowerCase() === 'spring';
+        showToast(isSpring ? 'Все проверки сценария пройдены.' : 'Все тесты пройдены.', 'success');
     }
 
     if (state.interview && isInterviewTask(task)

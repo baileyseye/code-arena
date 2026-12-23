@@ -18,7 +18,7 @@ import java.util.concurrent.ExecutionException;
  */
 public final class SpringTaskProcess {
 
-    private static final long TEST_TIMEOUT_MS = 5_000;
+    private static final long TEST_TIMEOUT_MS = 8_000;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private SpringTaskProcess() {
@@ -48,6 +48,7 @@ public final class SpringTaskProcess {
                     }
                 }, "code-arena-spring-test");
                 worker.setDaemon(true);
+                worker.setContextClassLoader(testClass.getClassLoader());
                 worker.start();
                 worker.join(TEST_TIMEOUT_MS);
                 if (worker.isAlive()) {

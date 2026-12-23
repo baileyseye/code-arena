@@ -5018,3 +5018,86 @@ kbd {
     background: rgba(251, 113, 133, 0.15);
     color: #ffe4e8;
 }
+
+/* Catalog blocks */
+.catalog-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.catalog-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.catalog-block-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--line);
+}
+
+.catalog-block-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 24px;
+    padding: 0 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--lime);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.catalog-block-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.catalog-block-title {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.catalog-block-desc {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.55;
+}
+
+.catalog-block-count {
+    flex-shrink: 0;
+    padding-top: 4px;
+    color: var(--muted-2);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.badge-block {
+    color: var(--muted);
+    border-color: var(--line);
+    background: rgba(255, 255, 255, 0.025);
+}
+
+@media (max-width: 620px) {
+    .catalog-block-head {
+        gap: 10px;
+    }
+
+    .catalog-block-title {
+        font-size: 17px;
+    }
+}

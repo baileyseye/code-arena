@@ -129,6 +129,32 @@ class TaskGuideSelfCheckTest {
     }
 
     @Test
+    void springTasksHaveHandwrittenScenarioGuides() {
+        List<String> problems = new ArrayList<>();
+
+        for (TaskDef task : registry.getAllTasks()) {
+            if (!"spring".equalsIgnoreCase(task.getLanguage())) {
+                continue;
+            }
+            String id = task.getId();
+            if (!TaskGuides.hasExplicitHints(id)) {
+                problems.add(id + ": подсказки не проработаны вручную");
+            }
+            if (isBlank(task.getDirection())) {
+                problems.add(id + ": нет направления первого уровня");
+            }
+            if (isBlank(task.getAlternative())) {
+                problems.add(id + ": нет альтернативного подхода");
+            }
+            if (isBlank(task.getTheory())) {
+                problems.add(id + ": нет теории");
+            }
+        }
+
+        assertTrue(problems.isEmpty(), () -> "Неполные Spring-подсказки:\n" + String.join("\n", problems));
+    }
+
+    @Test
     void javaTasksHaveInputExampleInDescription() {
         List<String> missing = new ArrayList<>();
 

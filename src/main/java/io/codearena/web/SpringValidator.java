@@ -37,8 +37,10 @@ import org.springframework.stereotype.Service;
 public class SpringValidator {
 
     private static final JavaCompiler COMPILER = ToolProvider.getSystemJavaCompiler();
-    private static final long TEST_TIMEOUT_MS = 5_000;
-    private static final long PROCESS_WAIT_TIMEOUT_MS = 15_000;
+    private static final long TEST_TIMEOUT_MS = 8_000;
+    private static final long PROCESS_WAIT_TIMEOUT_MS = 20_000;
+    private static final String PASS_PREFIX = "PASS\t";
+    private static final String FAIL_PREFIX = "FAIL\t";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     public RunResultDto runTask(TaskDef task, String userCode) {
@@ -111,7 +113,7 @@ public class SpringValidator {
                 .compileErrors(errors)
                 .results(List.of())
                 .passed(0)
-                .total(1)
+                .total(expectedTotal(task))
                 .elapsedMs(System.currentTimeMillis() - start)
                 .build();
         }
@@ -127,52 +129,100 @@ public class SpringValidator {
                 IsolatedProcess.destroy(process);
                 process.waitFor(5, TimeUnit.SECONDS);
             }
-            boolean passed;
-            String actual = "";
-            String error = null;
             if (!finished || !Files.exists(resultFile)) {
-                passed = false;
-                actual = "Timeout";
-                error = finished
+                String error = finished
                     ? "Процесс проверки завершился аварийно"
                     : "Тест превысил лимит " + TEST_TIMEOUT_MS + " мс (возможно, бесконечный цикл)";
-            } else {
-                JsonNode data = JSON.readTree(resultFile.toFile());
-                if (data.path("timedOut").asBoolean(false)) {
-                    passed = false;
-                    actual = "Timeout";
-                    error = "Тест превысил лимит " + TEST_TIMEOUT_MS + " мс (возможно, бесконечный цикл)";
-                } else if (data.hasNonNull("error")) {
-                    passed = false;
-                    error = data.get("error").asText();
-                } else {
-                    actual = data.hasNonNull("value") ? data.get("value").asText() : "";
-                    passed = !actual.isBlank() && !actual.startsWith("FAIL:");
-                    actual = actual.replaceFirst("^FAIL:\\s*", "");
-                }
+                TestCaseResultDto result = behaviorResult(
+                    "сценарий · " + task.getTitle(), "Timeout", error, false);
+                return behaviorResponse(List.of(result), start);
             }
-            TestCaseResultDto result = TestCaseResultDto.builder()
-                .name("сценарий · " + task.getTitle().replace("Medium: ", ""))
-                .input("")
-                .expected("запрос выполнен, данные получены")
-                .actual(actual)
-                .passed(passed)
-                .error(passed ? null : (error == null ? actual : error))
-                .elapsedMs(System.currentTimeMillis() - start)
-                .build();
-            return RunResultDto.builder()
-                .compiled(true)
-                .compileErrors(List.of())
-                .results(List.of(result))
-                .passed(passed ? 1 : 0)
-                .total(1)
-                .elapsedMs(System.currentTimeMillis() - start)
-                .build();
+            JsonNode data = JSON.readTree(resultFile.toFile());
+            if (data.path("timedOut").asBoolean(false)) {
+                TestCaseResultDto result = behaviorResult(
+                    "сценарий · " + task.getTitle(), "Timeout",
+                    "Тест превысил лимит " + TEST_TIMEOUT_MS + " мс (возможно, бесконечный цикл)", false);
+                return behaviorResponse(List.of(result), start);
+            }
+            if (data.hasNonNull("error")) {
+                TestCaseResultDto result = behaviorResult(
+                    "сценарий · " + task.getTitle(), "Ошибка", data.get("error").asText(), false);
+                return behaviorResponse(List.of(result), start);
+            }
+            String value = data.hasNonNull("value") ? data.get("value").asText() : "";
+            List<TestCaseResultDto> results = parseBehaviorResults(value);
+            if (results.isEmpty()) {
+                boolean passed = !value.isBlank() && !value.startsWith("FAIL:");
+                String actual = value.replaceFirst("^FAIL:\\s*", "");
+                TestCaseResultDto result = TestCaseResultDto.builder()
+                    .name("сценарий · " + task.getTitle())
+                    .input("")
+                    .expected("запрос выполнен, данные получены")
+                    .actual(actual)
+                    .passed(passed)
+                    .error(passed ? null : actual)
+                    .elapsedMs(System.currentTimeMillis() - start)
+                    .build();
+                return behaviorResponse(List.of(result), start);
+            }
+            return behaviorResponse(results, start);
         } finally {
             if (process != null && process.isAlive()) {
                 IsolatedProcess.destroy(process);
             }
         }
+    }
+
+    private List<TestCaseResultDto> parseBehaviorResults(String value) {
+        List<TestCaseResultDto> results = new ArrayList<>();
+        if (value == null || value.isBlank()) {
+            return results;
+        }
+        for (String rawLine : value.split("\n")) {
+            String line = rawLine.strip();
+            if (line.startsWith(PASS_PREFIX)) {
+                String name = line.substring(PASS_PREFIX.length()).strip();
+                results.add(behaviorResult(name, "ок", null, true));
+            } else if (line.startsWith(FAIL_PREFIX)) {
+                String[] parts = line.split("\t", 3);
+                String name = parts.length > 1 ? parts[1].strip() : "проверка";
+                String message = parts.length > 2 ? parts[2].strip() : "проверка не пройдена";
+                results.add(behaviorResult(name, "не пройдено", message, false));
+            }
+        }
+        return results;
+    }
+
+    private TestCaseResultDto behaviorResult(String name, String actual, String error, boolean passed) {
+        return TestCaseResultDto.builder()
+            .name(name == null || name.isBlank() ? "проверка сценария" : name)
+            .input("")
+            .expected("проверка пройдена")
+            .actual(actual)
+            .passed(passed)
+            .error(passed ? null : error)
+            .build();
+    }
+
+    private RunResultDto behaviorResponse(List<TestCaseResultDto> results, long start) {
+        int passed = (int) results.stream().filter(TestCaseResultDto::isPassed).count();
+        return RunResultDto.builder()
+            .compiled(true)
+            .compileErrors(List.of())
+            .results(results)
+            .passed(passed)
+            .total(results.size())
+            .elapsedMs(System.currentTimeMillis() - start)
+            .build();
+    }
+
+    private int expectedTotal(TaskDef task) {
+        int checks = task.getSpringChecks() == null ? 0 : task.getSpringChecks().size();
+        boolean hasTest = task.getSpringTest() != null && !task.getSpringTest().isBlank();
+        if (hasTest) {
+            return Math.max(1, checks);
+        }
+        return checks;
     }
 
     private TestCaseResultDto runCheck(Class<?> solution, String check) {
@@ -377,13 +427,14 @@ public class SpringValidator {
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
         String classpath = RuntimeClasspath.forCompilation();
         boolean ok = COMPILER.getTask(null, null, diagnostics,
-            List.of("-d", outDir.toString(), "-encoding", "UTF-8", "-classpath", classpath),
+            List.of("-d", outDir.toString(), "-encoding", "UTF-8", "-parameters", "-classpath", classpath),
             null, sourceFiles).call();
 
         List<String> errors = new ArrayList<>();
         for (Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
             if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
-                errors.add("Строка " + diagnostic.getLineNumber() + ": " + diagnostic.getMessage(null));
+                String source = sourceLabel(diagnostic.getSource(), primaryClassName);
+                errors.add(source + "строка " + diagnostic.getLineNumber() + ": " + diagnostic.getMessage(null));
             }
         }
         if (ok && errors.isEmpty()) {
@@ -392,15 +443,26 @@ public class SpringValidator {
         return errors.isEmpty() ? List.of("Компиляция завершилась без явных ошибок") : errors;
     }
 
+    private String sourceLabel(JavaFileObject source, String primaryClassName) {
+        if (source == null) {
+            return "";
+        }
+        String name = source.getName().replace('\\', '/');
+        int slash = name.lastIndexOf('/');
+        String file = slash >= 0 ? name.substring(slash + 1) : name;
+        if (file.equals(primaryClassName + ".java")) {
+            return "";
+        }
+        return file + ", ";
+    }
+
     private RunResultDto error(TaskDef task, long start, String message) {
-        int checks = task.getSpringChecks() == null ? 0 : task.getSpringChecks().size();
-        int total = checks + (task.getSpringTest() == null || task.getSpringTest().isBlank() ? 0 : 1);
         return RunResultDto.builder()
             .compiled(false)
             .compileErrors(List.of(message))
             .results(List.of())
             .passed(0)
-            .total(total)
+            .total(expectedTotal(task))
             .elapsedMs(System.currentTimeMillis() - start)
             .build();
     }

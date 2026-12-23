@@ -117,7 +117,7 @@ final class TaskBriefs {
 
     private static void enrichSpring(TaskDef task) {
         String original = cleanDescription(task);
-        if (original.contains("**Что проверит проверка:**")) {
+        if (original.contains("**Что дано:**") || original.contains("**Что проверит проверка:**")) {
             return;
         }
 
@@ -131,7 +131,11 @@ final class TaskBriefs {
         if (checks != null && !checks.isEmpty()) {
             sb.append("\n\n**Что проверит проверка:**");
             for (String check : checks) {
-                sb.append("\n- ").append(humanizeCheck(check)).append(';');
+                if (check != null && (check.contains("|") || check.contains(":"))) {
+                    sb.append("\n- ").append(humanizeCheck(check)).append(';');
+                } else {
+                    sb.append("\n- ").append(check).append(';');
+                }
             }
         } else if (hasBehaviourTest) {
             sb.append("\n\n**Что проверит проверка:** поведенческий тест вызовет ваш код и проверит сценарий "

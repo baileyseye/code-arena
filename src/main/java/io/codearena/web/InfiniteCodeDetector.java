@@ -305,7 +305,9 @@ final class InfiniteCodeDetector {
                 hasSelfCall = true;
             }
             if (node.getMethodSelect() instanceof MemberSelectTree select
-                && select.getIdentifier().contentEquals(methodName)) {
+                && select.getIdentifier().contentEquals(methodName)
+                && select.getExpression() instanceof IdentifierTree receiver
+                && (receiver.getName().contentEquals("this") || receiver.getName().contentEquals("super"))) {
                 hasSelfCall = true;
             }
             return super.visitMethodInvocation(node, p);

@@ -9,7 +9,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
 
     <link rel="stylesheet" href="/vendor/fonts/fonts.css">
-    <link rel="stylesheet" href="/styles.css?v=54">
+    <link rel="stylesheet" href="/styles.css?v=55">
     <!-- Prism.js: подсветка сигнатуры метода -->
     <link rel="stylesheet" href="/vendor/prism/prism.min.css">
     <script src="/vendor/prism/prism.min.js"></script>
@@ -210,7 +210,7 @@
                         <span><i class="status-legend-dot errors"></i>с ошибками</span>
                     </div>
                 </div>
-                <div id="catalogGrid" class="catalog-grid"></div>
+                <div id="catalogGrid" class="catalog-sections"></div>
                 <div id="catalogEmpty" class="catalog-empty" hidden>
                     <strong>Ничего не нашлось</strong>
                     <span>Попробуйте изменить сложность или поисковый запрос.</span>
@@ -225,6 +225,7 @@
                 <div class="task-title-block">
                     <div class="task-meta">
                         <span class="badge badge-category" id="taskCategory"></span>
+                        <span class="badge badge-block" id="taskBlock" hidden></span>
                         <span class="badge badge-difficulty" id="taskDifficulty"></span>
                         <span class="solved-badge" id="taskSolvedBadge" hidden>✓ решено</span>
                     </div>
@@ -448,6 +449,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="/app.js?v=56"></script>
+<script src="/app.js?v=58"></script>
 </body>
 </html>

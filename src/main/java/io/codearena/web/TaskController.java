@@ -105,7 +105,11 @@ public class TaskController {
     private int testsCount(TaskDef task) {
         if ("spring".equalsIgnoreCase(task.getLanguage())) {
             int checks = task.getSpringChecks() == null ? 0 : task.getSpringChecks().size();
-            return checks + (task.getSpringTest() == null || task.getSpringTest().isBlank() ? 0 : 1);
+            boolean hasTest = task.getSpringTest() != null && !task.getSpringTest().isBlank();
+            if (hasTest) {
+                return Math.max(1, checks);
+            }
+            return checks;
         }
         return task.getTests() != null ? task.getTests().size() : 0;
     }
@@ -115,6 +119,7 @@ public class TaskController {
                 .id(task.getId())
                 .title(task.getTitle())
                 .category(task.getCategory())
+                .block(task.getBlock())
                 .difficulty(task.getDifficulty())
                 .description(task.getDescription())
                 .signature(task.getSignature())

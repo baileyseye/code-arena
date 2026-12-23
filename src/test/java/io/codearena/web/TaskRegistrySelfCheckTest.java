@@ -51,65 +51,34 @@ class TaskRegistrySelfCheckTest {
     }
 
     @Test
-    void springMediumAcceptsOptionalServiceReturn() {
-        TaskDef task = registry.getTaskById("spring-med-getuser").orElseThrow();
-        String code = """
-            import org.springframework.data.jpa.repository.JpaRepository;
-            import org.springframework.http.ResponseEntity;
-            import org.springframework.stereotype.Service;
-            import org.springframework.web.bind.annotation.GetMapping;
-            import org.springframework.web.bind.annotation.RestController;
-            import org.springframework.beans.factory.annotation.Autowired;
-            import java.util.Optional;
-            import java.util.List;
-            import java.util.Optional;
-            import lombok.RequiredArgsConstructor;
+    void springTasksAreGroupedIntoScenarioBlocks() {
+        List<TaskDef> springTasks = registry.getAllTasks().stream()
+            .filter(task -> "spring".equalsIgnoreCase(task.getLanguage()))
+            .toList();
+        assertTrue(springTasks.size() >= 25 && springTasks.size() <= 40,
+            "В Spring-модуле должно остаться ~30 сценарных задач, сейчас " + springTasks.size());
 
-            public class Solution {
-                public static class User {
-                    public Long id;
-                }
-
-                public static class UserDto {
-                    public Long id;
-                }
-
-                public interface UserRepository extends JpaRepository<User, Long> {
-                }
-
-                @Service
-                @RequiredArgsConstructor
-                public static class UserService {
-                    private final UserRepository userRepository;
-
-                    public Optional<UserDto> getUser(Long id) {
-                        return userRepository.findById(id).map(user -> new UserDto());
-                    }
-                }
-
-                @RestController
-                @RequiredArgsConstructor
-                public static class UserController {
-                    private final UserService userService;
-
-                    @GetMapping
-                    public ResponseEntity<UserDto> getUser(Long id) {
-                        return userService.getUser(id)
-                            .map(ResponseEntity::ok)
-                            .orElseGet(() -> ResponseEntity.notFound().build());
-                    }
-                }
+        Set<String> blocks = new java.util.LinkedHashSet<>();
+        List<String> problems = new ArrayList<>();
+        for (TaskDef task : springTasks) {
+            if (task.getBlock() == null || task.getBlock().isBlank()) {
+                problems.add(task.getId() + ": не указан блок");
+            } else {
+                blocks.add(task.getBlock());
             }
-            """;
-        TaskRunner runner = new TaskRunner(new CompileService(), new SqlExecutor(), new SpringValidator());
-        RunResultDto result = runner.runTask(task, code);
-        assertTrue(result.isCompiled(), () -> String.join("\n", result.getCompileErrors()));
-        assertTrue(result.getPassed() == result.getTotal(),
-            () -> result.getResults().stream()
-                .filter(test -> !test.isPassed())
-                .map(test -> test.getName() + ": " + test.getError())
-                .toList()
-                .toString());
+            if (task.getSpringTest() == null || task.getSpringTest().isBlank()) {
+                problems.add(task.getId() + ": нет поведенческого теста");
+            }
+            if (task.getSpringChecks() == null || task.getSpringChecks().size() < 4) {
+                problems.add(task.getId() + ": в сценарии меньше 4 проверок");
+            }
+            if (task.getDescription() == null || !task.getDescription().contains("**Что дано:**")
+                || !task.getDescription().contains("**Что проверит проверка:**")) {
+                problems.add(task.getId() + ": описание не в формате ТЗ");
+            }
+        }
+        assertTrue(problems.isEmpty(), () -> "Проблемы Spring-сценариев:\n" + String.join("\n", problems));
+        assertEquals(8, blocks.size(), "Ожидалось 8 тематических блоков Spring");
     }
 
     @Test

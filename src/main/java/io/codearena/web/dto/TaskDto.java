@@ -14,6 +14,8 @@ public class TaskDto {
     private String id;
     private String title;
     private String category;
+    /** Тематический блок внутри категории. */
+    private String block;
     private String difficulty;
     private String description;
     private String signature;

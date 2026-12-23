@@ -43,13 +43,32 @@ final class RuntimeClasspath {
         Path libDir = Path.of(System.getProperty("java.io.tmpdir"), "code-arena-runtime-libs");
         try {
             Files.createDirectories(libDir);
+            Path classesDir = libDir.resolve("classes");
+            Files.createDirectories(classesDir);
             List<String> extracted = new ArrayList<>();
+            extracted.add(classesDir.toString());
             try (JarFile jar = new JarFile(jarPath)) {
                 Enumeration<JarEntry> entries = jar.entries();
                 while (entries.hasMoreElements()) {
                     JarEntry entry = entries.nextElement();
                     String name = entry.getName();
-                    if (!name.startsWith("BOOT-INF/lib/") || !name.endsWith(".jar") || entry.isDirectory()) {
+                    if (entry.isDirectory()) {
+                        continue;
+                    }
+                    if (name.startsWith("BOOT-INF/classes/")) {
+                        Path target = classesDir.resolve(name.substring("BOOT-INF/classes/".length())).normalize();
+                        if (!target.startsWith(classesDir)) {
+                            continue;
+                        }
+                        if (target.getParent() != null) {
+                            Files.createDirectories(target.getParent());
+                        }
+                        try (InputStream input = jar.getInputStream(entry)) {
+                            Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+                        }
+                        continue;
+                    }
+                    if (!name.startsWith("BOOT-INF/lib/") || !name.endsWith(".jar")) {
                         continue;
                     }
                     Path target = libDir.resolve(Path.of(name).getFileName().toString());
@@ -61,7 +80,7 @@ final class RuntimeClasspath {
                     extracted.add(target.toString());
                 }
             }
-            compileClasspath = jarPath + File.pathSeparator + String.join(File.pathSeparator, extracted);
+            compileClasspath = String.join(File.pathSeparator, extracted) + File.pathSeparator + jarPath;
         } catch (Exception e) {
             compileClasspath = jarPath;
         }

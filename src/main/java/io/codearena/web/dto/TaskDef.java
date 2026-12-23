@@ -18,6 +18,8 @@ public class TaskDef {
     private String id;
     private String title;
     private String category;
+    /** Тематический блок внутри категории (например, Spring Core, Spring Web). */
+    private String block;
     private String difficulty;
     private String description;
 
